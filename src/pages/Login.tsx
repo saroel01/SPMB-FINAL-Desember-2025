@@ -95,17 +95,19 @@ const Login = () => {
   return (
     <div className="min-h-screen bg-background flex">
       {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-primary relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRoLTJ2LTRoMnY0em0wLTZ2LTRoLTJ2NGgyem0tNiA2di00aC00djRoNHptMC02di00aC00djRoNHoiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-30" />
+      <div className="hidden lg:flex lg:w-1/2 bg-primary relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,white_1px,transparent_1px)] bg-[length:24px_24px]" />
+        </div>
         <div className="relative z-10 flex flex-col justify-center p-12">
           <Link to="/" className="flex items-center gap-3 mb-12">
-            <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center">
-              <GraduationCap className="w-7 h-7 text-white" />
+            <div className="w-12 h-12 rounded-full bg-accent/20 backdrop-blur flex items-center justify-center">
+              <GraduationCap className="w-7 h-7 text-accent" />
             </div>
-            <span className="font-bold text-2xl text-white">SPMB</span>
+            <span className="font-bold text-2xl text-primary-foreground">SPMB</span>
           </Link>
-          <h1 className="text-4xl font-bold text-white mb-4">Selamat Datang Kembali!</h1>
-          <p className="text-white/80 text-lg">
+          <h1 className="text-4xl font-bold text-primary-foreground mb-4">Selamat Datang Kembali!</h1>
+          <p className="text-primary-foreground/70 text-lg">
             Masuk untuk melanjutkan proses pendaftaran atau melihat status pendaftaran Anda.
           </p>
         </div>
@@ -123,13 +125,13 @@ const Login = () => {
           </Link>
 
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
-              <GraduationCap className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+              <GraduationCap className="w-6 h-6 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl">SPMB</span>
+            <span className="font-bold text-xl text-foreground">SPMB</span>
           </div>
 
-          <h2 className="text-2xl font-bold mb-2">Masuk Akun Siswa</h2>
+          <h2 className="text-2xl font-bold mb-2 text-foreground">Masuk Akun Siswa</h2>
           <p className="text-muted-foreground mb-8">Masukkan NISN dan password Anda</p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -142,7 +144,7 @@ const Login = () => {
                   placeholder="Masukkan NISN"
                   value={nisn}
                   onChange={(e) => setNisn(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  className="pl-12 h-12"
+                  className="pl-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
               </div>
@@ -158,7 +160,7 @@ const Login = () => {
                   placeholder="Masukkan password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-12 pr-12 h-12"
+                  className="pl-12 pr-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
                 <button
@@ -173,7 +175,7 @@ const Login = () => {
 
             <Button
               type="submit"
-              className="w-full h-12 bg-gradient-primary hover:opacity-90"
+              className="w-full h-12 bg-accent text-accent-foreground hover:bg-accent/90 rounded-xl"
               disabled={isLoading}
             >
               {isLoading ? "Memproses..." : "Masuk"}
@@ -182,14 +184,14 @@ const Login = () => {
 
           <p className="text-center text-sm text-muted-foreground mt-8">
             Belum punya akun?{" "}
-            <Link to="/daftar" className="text-primary font-medium hover:underline">
+            <Link to="/daftar" className="text-accent font-medium hover:underline">
               Daftar Sekarang
             </Link>
           </p>
 
-          <div className="mt-8 pt-8 border-t">
+          <div className="mt-8 pt-8 border-t border-border">
             <Link to="/admin/login">
-              <Button variant="outline" className="w-full">
+              <Button variant="outline" className="w-full border-border hover:bg-secondary">
                 Login sebagai Admin
               </Button>
             </Link>
@@ -197,7 +199,7 @@ const Login = () => {
 
           {/* Demo hint */}
           <p className="text-xs text-center text-muted-foreground mt-6">
-            Demo: NISN <code className="bg-secondary px-1 rounded">0012345678</code> / password apapun (min 6 karakter)
+            Demo: NISN <code className="bg-secondary px-1.5 py-0.5 rounded text-foreground">0012345678</code> / password apapun (min 6 karakter)
           </p>
         </motion.div>
       </div>

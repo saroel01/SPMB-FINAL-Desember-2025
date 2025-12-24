@@ -87,32 +87,34 @@ const Register = () => {
   return (
     <div className="min-h-screen bg-background flex">
       {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-primary relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRoLTJ2LTRoMnY0em0wLTZ2LTRoLTJ2NGgyem0tNiA2di00aC00djRoNHptMC02di00aC00djRoNHoiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-30" />
+      <div className="hidden lg:flex lg:w-1/2 bg-primary relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,white_1px,transparent_1px)] bg-[length:24px_24px]" />
+        </div>
         <div className="relative z-10 flex flex-col justify-center p-12">
           <Link to="/" className="flex items-center gap-3 mb-12">
-            <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center">
-              <GraduationCap className="w-7 h-7 text-white" />
+            <div className="w-12 h-12 rounded-full bg-accent/20 backdrop-blur flex items-center justify-center">
+              <GraduationCap className="w-7 h-7 text-accent" />
             </div>
-            <span className="font-bold text-2xl text-white">SPMB</span>
+            <span className="font-bold text-2xl text-primary-foreground">SPMB</span>
           </Link>
 
-          <h1 className="text-4xl font-bold text-white mb-4">Daftar Akun Baru</h1>
-          <p className="text-white/80 text-lg mb-8">
+          <h1 className="text-4xl font-bold text-primary-foreground mb-4">Daftar Akun Baru</h1>
+          <p className="text-primary-foreground/70 text-lg mb-8">
             Buat akun untuk memulai proses pendaftaran. Data Anda akan tersimpan otomatis sehingga bisa dilanjutkan kapan saja.
           </p>
 
           <div className="space-y-4">
-            <div className="flex items-center gap-3 text-white/80">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">1</div>
+            <div className="flex items-center gap-3 text-primary-foreground/80">
+              <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-sm font-bold text-accent">1</div>
               <span>Buat akun dengan NISN & email</span>
             </div>
-            <div className="flex items-center gap-3 text-white/80">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">2</div>
+            <div className="flex items-center gap-3 text-primary-foreground/80">
+              <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-sm font-bold text-accent">2</div>
               <span>Lengkapi data pendaftaran (bisa bertahap)</span>
             </div>
-            <div className="flex items-center gap-3 text-white/80">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">3</div>
+            <div className="flex items-center gap-3 text-primary-foreground/80">
+              <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-sm font-bold text-accent">3</div>
               <span>Upload dokumen & kirim pendaftaran</span>
             </div>
           </div>
@@ -120,24 +122,24 @@ const Register = () => {
       </div>
 
       {/* Right Panel */}
-      <div className="flex-1 flex items-center justify-center p-8">
+      <div className="flex-1 flex items-center justify-center p-8 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md"
+          className="w-full max-w-md py-8"
         >
           <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8">
             <ArrowLeft className="w-4 h-4" /> Kembali
           </Link>
 
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
-              <GraduationCap className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+              <GraduationCap className="w-6 h-6 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl">SPMB</span>
+            <span className="font-bold text-xl text-foreground">SPMB</span>
           </div>
 
-          <h2 className="text-2xl font-bold mb-2">Buat Akun Baru</h2>
+          <h2 className="text-2xl font-bold mb-2 text-foreground">Buat Akun Baru</h2>
           <p className="text-muted-foreground mb-8">Daftar untuk memulai pendaftaran siswa baru</p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -150,7 +152,7 @@ const Register = () => {
                   placeholder="Masukkan 10 digit NISN"
                   value={formData.nisn}
                   onChange={(e) => handleChange("nisn", e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  className="pl-12 h-12"
+                  className="pl-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
               </div>
@@ -165,7 +167,7 @@ const Register = () => {
                   placeholder="Sesuai ijazah/akta"
                   value={formData.nama_lengkap}
                   onChange={(e) => handleChange("nama_lengkap", e.target.value)}
-                  className="pl-12 h-12"
+                  className="pl-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
               </div>
@@ -181,7 +183,7 @@ const Register = () => {
                   placeholder="email@contoh.com"
                   value={formData.email}
                   onChange={(e) => handleChange("email", e.target.value)}
-                  className="pl-12 h-12"
+                  className="pl-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
               </div>
@@ -196,7 +198,7 @@ const Register = () => {
                   type="date"
                   value={formData.tanggal_lahir}
                   onChange={(e) => handleChange("tanggal_lahir", e.target.value)}
-                  className="pl-12 h-12"
+                  className="pl-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
               </div>
@@ -212,7 +214,7 @@ const Register = () => {
                   placeholder="Minimal 6 karakter"
                   value={formData.password}
                   onChange={(e) => handleChange("password", e.target.value)}
-                  className="pl-12 pr-12 h-12"
+                  className="pl-12 pr-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
                 <button
@@ -235,7 +237,7 @@ const Register = () => {
                   placeholder="Ulangi password"
                   value={formData.confirmPassword}
                   onChange={(e) => handleChange("confirmPassword", e.target.value)}
-                  className="pl-12 pr-12 h-12"
+                  className="pl-12 pr-12 h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
                 <button
@@ -250,7 +252,7 @@ const Register = () => {
 
             <Button
               type="submit"
-              className="w-full h-12 bg-gradient-primary hover:opacity-90"
+              className="w-full h-12 bg-accent text-accent-foreground hover:bg-accent/90 rounded-xl"
               disabled={isLoading}
             >
               {isLoading ? "Mendaftarkan..." : "Daftar Akun"}
@@ -259,7 +261,7 @@ const Register = () => {
 
           <p className="text-center text-sm text-muted-foreground mt-8">
             Sudah punya akun?{" "}
-            <Link to="/login" className="text-primary font-medium hover:underline">
+            <Link to="/login" className="text-accent font-medium hover:underline">
               Masuk di sini
             </Link>
           </p>
