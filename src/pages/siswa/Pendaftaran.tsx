@@ -551,9 +551,13 @@ const Pendaftaran = () => {
                   Data Prestasi
                 </h3>
                 <span className="text-sm text-muted-foreground">
-                  {(registration.prestasi || []).length} prestasi tercatat
+                  {(registration.prestasi || []).length}/3 prestasi
                 </span>
               </div>
+
+              <p className="text-sm text-muted-foreground bg-info/10 border border-info/20 rounded-xl p-3">
+                Masukkan maksimal 3 prestasi. Isi data prestasi terlebih dahulu, kemudian upload sertifikat/bukti.
+              </p>
 
               {/* Existing Prestasi List */}
               {(registration.prestasi || []).length > 0 && (
@@ -561,44 +565,65 @@ const Pendaftaran = () => {
                   {(registration.prestasi || []).map((p) => (
                     <div
                       key={p.id}
-                      className="bg-accent/5 border border-accent/20 rounded-xl p-4 flex items-center justify-between gap-4"
+                      className="bg-accent/5 border border-accent/20 rounded-xl p-4"
                     >
-                      <div className="flex-1">
-                        <p className="font-medium text-foreground">{p.nama_prestasi}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {getTingkatLabel(p.tingkat)} • {p.tahun}
-                          {p.sertifikat_url && (
-                            <span className="text-accent ml-2">✓ Sertifikat</span>
-                          )}
-                        </p>
+                      <div className="flex items-start justify-between gap-4 mb-3">
+                        <div className="flex-1">
+                          <p className="font-medium text-foreground">{p.nama_prestasi}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {getTingkatLabel(p.tingkat)} • {p.tahun}
+                          </p>
+                        </div>
+                        {!isReadOnly && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removePrestasi(p.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
-                      {!isReadOnly && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removePrestasi(p.id)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
+                      
+                      {/* Upload sertifikat untuk prestasi yang sudah ditambahkan */}
+                      <div className="border-t border-accent/20 pt-3">
+                        {p.sertifikat_url ? (
+                          <div className="flex items-center gap-2 text-sm text-accent">
+                            <CheckCircle className="w-4 h-4" />
+                            <span>Sertifikat sudah diupload</span>
+                          </div>
+                        ) : !isReadOnly ? (
+                          <div className="flex items-center gap-3">
+                            <Label className="text-sm text-muted-foreground">Upload Sertifikat:</Label>
+                            <Input
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              onChange={(e) => handleSertifikatChange(e, p.id)}
+                              className="h-9 flex-1 text-sm"
+                            />
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">Sertifikat belum diupload</p>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Add New Prestasi Form */}
-              {!isReadOnly && (
+              {/* Add New Prestasi Form - hanya tampil jika belum 3 prestasi */}
+              {!isReadOnly && (registration.prestasi || []).length < 3 && (
                 <div className="bg-secondary/50 rounded-2xl p-6 space-y-4">
                   <h4 className="font-medium text-foreground flex items-center gap-2">
                     <Plus className="w-4 h-4" />
                     Tambah Prestasi Baru
                   </h4>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="space-y-2 md:col-span-3">
                       <Label>Nama Prestasi *</Label>
                       <Input
-                        placeholder="Juara 1 Lomba Matematika"
+                        placeholder="Contoh: Juara 1 Lomba Matematika Tingkat Kabupaten"
                         value={newPrestasi.nama_prestasi}
                         onChange={(e) => setNewPrestasi(prev => ({ ...prev, nama_prestasi: e.target.value }))}
                         className="h-12"
@@ -635,29 +660,26 @@ const Pendaftaran = () => {
                         className="h-12"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label>Sertifikat / Bukti</Label>
-                      <div className="relative">
-                        <Input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          onChange={(e) => handleSertifikatChange(e)}
-                          className="h-12"
-                        />
-                      </div>
-                      {newPrestasi.sertifikat_url && (
-                        <p className="text-xs text-accent flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3" /> File terpilih
-                        </p>
-                      )}
+                    <div className="flex items-end">
+                      <Button
+                        onClick={handleAddPrestasi}
+                        className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 h-12 w-full"
+                      >
+                        <Plus className="w-4 h-4" /> Tambah
+                      </Button>
                     </div>
                   </div>
-                  <Button
-                    onClick={handleAddPrestasi}
-                    className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2"
-                  >
-                    <Plus className="w-4 h-4" /> Tambah Prestasi
-                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    * Setelah menambahkan prestasi, Anda dapat mengupload sertifikat/bukti di atas.
+                  </p>
+                </div>
+              )}
+
+              {!isReadOnly && (registration.prestasi || []).length >= 3 && (
+                <div className="bg-warning/10 border border-warning/30 rounded-xl p-4 text-center">
+                  <p className="text-sm text-warning-foreground">
+                    Anda sudah mencapai batas maksimal 3 prestasi.
+                  </p>
                 </div>
               )}
             </div>
@@ -669,12 +691,11 @@ const Pendaftaran = () => {
                 Upload Dokumen Wajib
               </h3>
               
-              <div className="grid md:grid-cols-2 gap-5">
+              <div className="grid md:grid-cols-3 gap-5">
                 {[
                   { id: "dokumen_ijazah", label: "Ijazah / SKL", required: true },
                   { id: "dokumen_akta", label: "Akta Kelahiran", required: true },
                   { id: "dokumen_kk", label: "Kartu Keluarga", required: true },
-                  { id: "dokumen_rapor", label: "Scan Rapor", required: true },
                 ].map((doc) => {
                   const isUploaded = registration[doc.id as keyof typeof registration] as boolean;
                   return (
