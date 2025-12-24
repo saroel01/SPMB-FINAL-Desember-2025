@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
-import Daftar from "./pages/Daftar";
+import Register from "./pages/Register";
+import Pendaftaran from "./pages/siswa/Pendaftaran";
 import SiswaDashboard from "./pages/siswa/Dashboard";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/Dashboard";
@@ -23,7 +24,8 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/daftar" element={<Daftar />} />
+          <Route path="/daftar" element={<Register />} />
+          <Route path="/siswa/pendaftaran" element={<Pendaftaran />} />
           <Route path="/siswa/dashboard" element={<SiswaDashboard />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />

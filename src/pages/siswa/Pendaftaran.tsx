@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -11,6 +11,9 @@ import {
   Upload,
   CheckCircle,
   Camera,
+  LogOut,
+  Save,
+  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useRegistrationStore } from "@/store/registrationStore";
 
 type StepStatus = "pending" | "active" | "completed";
 
@@ -34,38 +38,21 @@ interface Step {
   status: StepStatus;
 }
 
-const Daftar = () => {
-  const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState({
-    // Data Diri
-    nisn: "",
-    nama_lengkap: "",
-    tempat_lahir: "",
-    tanggal_lahir: "",
-    jenis_kelamin: "",
-    agama: "",
-    alamat: "",
-    no_hp: "",
-    email: "",
-    asal_sekolah: "",
-    // Data Orang Tua
-    nama_ayah: "",
-    pekerjaan_ayah: "",
-    no_hp_ayah: "",
-    nama_ibu: "",
-    pekerjaan_ibu: "",
-    no_hp_ibu: "",
-    alamat_ortu: "",
-    // Nilai Rapor (simplified)
-    nilai_mtk: "",
-    nilai_ipa: "",
-    nilai_ips: "",
-    nilai_bind: "",
-    nilai_bing: "",
-  });
-  const [fotoPreview, setFotoPreview] = useState<string | null>(null);
-  const { toast } = useToast();
+const Pendaftaran = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const { auth, registration, updateRegistration, setCurrentStep, submitRegistration, logout } = useRegistrationStore();
+
+  const [fotoPreview, setFotoPreview] = useState<string | null>(registration.foto_url);
+
+  // Redirect if not logged in
+  useEffect(() => {
+    if (!auth.isLoggedIn || auth.userType !== "siswa") {
+      navigate("/login");
+    }
+  }, [auth, navigate]);
+
+  const currentStep = registration.currentStep;
 
   const steps: Step[] = [
     { id: 1, title: "Data Diri", icon: User, status: currentStep === 1 ? "active" : currentStep > 1 ? "completed" : "pending" },
@@ -75,8 +62,8 @@ const Daftar = () => {
     { id: 5, title: "Review", icon: CheckCircle, status: currentStep === 5 ? "active" : "pending" },
   ];
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const handleInputChange = (field: string, value: string | boolean) => {
+    updateRegistration({ [field]: value });
   };
 
   const handleFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -84,26 +71,41 @@ const Daftar = () => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setFotoPreview(reader.result as string);
+        const result = reader.result as string;
+        setFotoPreview(result);
+        updateRegistration({ foto_url: result });
       };
       reader.readAsDataURL(file);
     }
   };
 
   const nextStep = () => {
-    if (currentStep < 5) setCurrentStep(currentStep + 1);
+    if (currentStep < 5) {
+      setCurrentStep(currentStep + 1);
+      toast({ title: "Data Tersimpan", description: "Progress Anda telah disimpan otomatis." });
+    }
   };
 
   const prevStep = () => {
     if (currentStep > 1) setCurrentStep(currentStep - 1);
   };
 
+  const handleSaveDraft = () => {
+    toast({ title: "Draft Tersimpan", description: "Data Anda telah disimpan. Anda bisa melanjutkan kapan saja." });
+  };
+
   const handleSubmit = () => {
+    submitRegistration();
     toast({
       title: "Pendaftaran Berhasil!",
-      description: "Data Anda telah tersimpan. Silakan cek status pendaftaran secara berkala.",
+      description: "Data Anda telah dikirim. Silakan cek status pendaftaran secara berkala.",
     });
-    navigate("/login");
+    navigate("/siswa/dashboard");
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
   };
 
   const renderStepContent = () => {
@@ -146,18 +148,13 @@ const Daftar = () => {
             <div className="grid md:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <Label>NISN *</Label>
-                <Input
-                  placeholder="Masukkan NISN"
-                  value={formData.nisn}
-                  onChange={(e) => handleInputChange("nisn", e.target.value)}
-                  className="h-12"
-                />
+                <Input value={registration.nisn} disabled className="h-12 bg-secondary" />
               </div>
               <div className="space-y-2">
                 <Label>Nama Lengkap *</Label>
                 <Input
                   placeholder="Sesuai Ijazah/Akta"
-                  value={formData.nama_lengkap}
+                  value={registration.nama_lengkap}
                   onChange={(e) => handleInputChange("nama_lengkap", e.target.value)}
                   className="h-12"
                 />
@@ -166,7 +163,7 @@ const Daftar = () => {
                 <Label>Tempat Lahir *</Label>
                 <Input
                   placeholder="Kota kelahiran"
-                  value={formData.tempat_lahir}
+                  value={registration.tempat_lahir}
                   onChange={(e) => handleInputChange("tempat_lahir", e.target.value)}
                   className="h-12"
                 />
@@ -175,14 +172,14 @@ const Daftar = () => {
                 <Label>Tanggal Lahir *</Label>
                 <Input
                   type="date"
-                  value={formData.tanggal_lahir}
+                  value={registration.tanggal_lahir}
                   onChange={(e) => handleInputChange("tanggal_lahir", e.target.value)}
                   className="h-12"
                 />
               </div>
               <div className="space-y-2">
                 <Label>Jenis Kelamin *</Label>
-                <Select value={formData.jenis_kelamin} onValueChange={(v) => handleInputChange("jenis_kelamin", v)}>
+                <Select value={registration.jenis_kelamin} onValueChange={(v) => handleInputChange("jenis_kelamin", v)}>
                   <SelectTrigger className="h-12">
                     <SelectValue placeholder="Pilih jenis kelamin" />
                   </SelectTrigger>
@@ -194,7 +191,7 @@ const Daftar = () => {
               </div>
               <div className="space-y-2">
                 <Label>Agama *</Label>
-                <Select value={formData.agama} onValueChange={(v) => handleInputChange("agama", v)}>
+                <Select value={registration.agama} onValueChange={(v) => handleInputChange("agama", v)}>
                   <SelectTrigger className="h-12">
                     <SelectValue placeholder="Pilih agama" />
                   </SelectTrigger>
@@ -212,7 +209,7 @@ const Daftar = () => {
                 <Label>No. HP *</Label>
                 <Input
                   placeholder="+62..."
-                  value={formData.no_hp}
+                  value={registration.no_hp}
                   onChange={(e) => handleInputChange("no_hp", e.target.value)}
                   className="h-12"
                 />
@@ -221,17 +218,16 @@ const Daftar = () => {
                 <Label>Email *</Label>
                 <Input
                   type="email"
-                  placeholder="email@contoh.com"
-                  value={formData.email}
-                  onChange={(e) => handleInputChange("email", e.target.value)}
-                  className="h-12"
+                  value={registration.email}
+                  disabled
+                  className="h-12 bg-secondary"
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 md:col-span-2">
                 <Label>Asal Sekolah *</Label>
                 <Input
                   placeholder="Nama SMP/MTs"
-                  value={formData.asal_sekolah}
+                  value={registration.asal_sekolah}
                   onChange={(e) => handleInputChange("asal_sekolah", e.target.value)}
                   className="h-12"
                 />
@@ -241,7 +237,7 @@ const Daftar = () => {
               <Label>Alamat Lengkap *</Label>
               <Textarea
                 placeholder="Alamat lengkap sesuai KK"
-                value={formData.alamat}
+                value={registration.alamat}
                 onChange={(e) => handleInputChange("alamat", e.target.value)}
                 rows={3}
               />
@@ -269,7 +265,7 @@ const Daftar = () => {
                   <Label>Nama Ayah *</Label>
                   <Input
                     placeholder="Nama lengkap ayah"
-                    value={formData.nama_ayah}
+                    value={registration.nama_ayah}
                     onChange={(e) => handleInputChange("nama_ayah", e.target.value)}
                     className="h-12"
                   />
@@ -278,7 +274,7 @@ const Daftar = () => {
                   <Label>Pekerjaan *</Label>
                   <Input
                     placeholder="Pekerjaan ayah"
-                    value={formData.pekerjaan_ayah}
+                    value={registration.pekerjaan_ayah}
                     onChange={(e) => handleInputChange("pekerjaan_ayah", e.target.value)}
                     className="h-12"
                   />
@@ -287,7 +283,7 @@ const Daftar = () => {
                   <Label>No. HP Ayah *</Label>
                   <Input
                     placeholder="+62..."
-                    value={formData.no_hp_ayah}
+                    value={registration.no_hp_ayah}
                     onChange={(e) => handleInputChange("no_hp_ayah", e.target.value)}
                     className="h-12"
                   />
@@ -302,7 +298,7 @@ const Daftar = () => {
                   <Label>Nama Ibu *</Label>
                   <Input
                     placeholder="Nama lengkap ibu"
-                    value={formData.nama_ibu}
+                    value={registration.nama_ibu}
                     onChange={(e) => handleInputChange("nama_ibu", e.target.value)}
                     className="h-12"
                   />
@@ -311,7 +307,7 @@ const Daftar = () => {
                   <Label>Pekerjaan *</Label>
                   <Input
                     placeholder="Pekerjaan ibu"
-                    value={formData.pekerjaan_ibu}
+                    value={registration.pekerjaan_ibu}
                     onChange={(e) => handleInputChange("pekerjaan_ibu", e.target.value)}
                     className="h-12"
                   />
@@ -320,7 +316,7 @@ const Daftar = () => {
                   <Label>No. HP Ibu *</Label>
                   <Input
                     placeholder="+62..."
-                    value={formData.no_hp_ibu}
+                    value={registration.no_hp_ibu}
                     onChange={(e) => handleInputChange("no_hp_ibu", e.target.value)}
                     className="h-12"
                   />
@@ -332,7 +328,7 @@ const Daftar = () => {
               <Label>Alamat Orang Tua *</Label>
               <Textarea
                 placeholder="Alamat lengkap orang tua"
-                value={formData.alamat_ortu}
+                value={registration.alamat_ortu}
                 onChange={(e) => handleInputChange("alamat_ortu", e.target.value)}
                 rows={3}
               />
@@ -354,79 +350,38 @@ const Daftar = () => {
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-              <div className="space-y-2">
-                <Label>Matematika *</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="100"
-                  placeholder="0-100"
-                  value={formData.nilai_mtk}
-                  onChange={(e) => handleInputChange("nilai_mtk", e.target.value)}
-                  className="h-12 text-center text-lg font-semibold"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>IPA *</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="100"
-                  placeholder="0-100"
-                  value={formData.nilai_ipa}
-                  onChange={(e) => handleInputChange("nilai_ipa", e.target.value)}
-                  className="h-12 text-center text-lg font-semibold"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>IPS *</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="100"
-                  placeholder="0-100"
-                  value={formData.nilai_ips}
-                  onChange={(e) => handleInputChange("nilai_ips", e.target.value)}
-                  className="h-12 text-center text-lg font-semibold"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Bahasa Indonesia *</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="100"
-                  placeholder="0-100"
-                  value={formData.nilai_bind}
-                  onChange={(e) => handleInputChange("nilai_bind", e.target.value)}
-                  className="h-12 text-center text-lg font-semibold"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Bahasa Inggris *</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="100"
-                  placeholder="0-100"
-                  value={formData.nilai_bing}
-                  onChange={(e) => handleInputChange("nilai_bing", e.target.value)}
-                  className="h-12 text-center text-lg font-semibold"
-                />
-              </div>
+              {[
+                { key: "nilai_mtk", label: "Matematika" },
+                { key: "nilai_ipa", label: "IPA" },
+                { key: "nilai_ips", label: "IPS" },
+                { key: "nilai_bind", label: "Bahasa Indonesia" },
+                { key: "nilai_bing", label: "Bahasa Inggris" },
+              ].map((field) => (
+                <div key={field.key} className="space-y-2">
+                  <Label>{field.label} *</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    placeholder="0-100"
+                    value={registration[field.key as keyof typeof registration] as string}
+                    onChange={(e) => handleInputChange(field.key, e.target.value)}
+                    className="h-12 text-center text-lg font-semibold"
+                  />
+                </div>
+              ))}
             </div>
 
-            {/* Average Display */}
-            {(formData.nilai_mtk || formData.nilai_ipa || formData.nilai_ips || formData.nilai_bind || formData.nilai_bing) && (
+            {(registration.nilai_mtk || registration.nilai_ipa) && (
               <div className="bg-gradient-primary rounded-2xl p-6 text-center mt-8">
                 <p className="text-primary-foreground/80 mb-2">Rata-rata Nilai</p>
                 <p className="text-4xl font-bold text-primary-foreground">
                   {(
-                    (Number(formData.nilai_mtk || 0) +
-                      Number(formData.nilai_ipa || 0) +
-                      Number(formData.nilai_ips || 0) +
-                      Number(formData.nilai_bind || 0) +
-                      Number(formData.nilai_bing || 0)) /
+                    (Number(registration.nilai_mtk || 0) +
+                      Number(registration.nilai_ipa || 0) +
+                      Number(registration.nilai_ips || 0) +
+                      Number(registration.nilai_bind || 0) +
+                      Number(registration.nilai_bing || 0)) /
                     5
                   ).toFixed(1)}
                 </p>
@@ -450,28 +405,49 @@ const Daftar = () => {
 
             <div className="grid md:grid-cols-2 gap-5">
               {[
-                { id: "ijazah", label: "Ijazah / SKL", required: true },
-                { id: "akta", label: "Akta Kelahiran", required: true },
-                { id: "kk", label: "Kartu Keluarga", required: true },
-                { id: "rapor", label: "Scan Rapor", required: true },
-                { id: "sertifikat", label: "Sertifikat Prestasi", required: false },
-              ].map((doc) => (
-                <div
-                  key={doc.id}
-                  className="border-2 border-dashed border-border rounded-2xl p-6 hover:border-primary/50 transition-colors cursor-pointer group"
-                >
-                  <input type="file" id={doc.id} className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
-                  <label htmlFor={doc.id} className="cursor-pointer block text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-secondary mx-auto flex items-center justify-center mb-4 group-hover:bg-primary/10 transition-colors">
-                      <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-                    </div>
-                    <p className="font-medium text-foreground mb-1">
-                      {doc.label} {doc.required && <span className="text-destructive">*</span>}
-                    </p>
-                    <p className="text-sm text-muted-foreground">Klik untuk upload</p>
-                  </label>
-                </div>
-              ))}
+                { id: "dokumen_ijazah", label: "Ijazah / SKL", required: true },
+                { id: "dokumen_akta", label: "Akta Kelahiran", required: true },
+                { id: "dokumen_kk", label: "Kartu Keluarga", required: true },
+                { id: "dokumen_rapor", label: "Scan Rapor", required: true },
+                { id: "dokumen_sertifikat", label: "Sertifikat Prestasi", required: false },
+              ].map((doc) => {
+                const isUploaded = registration[doc.id as keyof typeof registration] as boolean;
+                return (
+                  <div
+                    key={doc.id}
+                    className={`border-2 border-dashed rounded-2xl p-6 transition-colors cursor-pointer group ${
+                      isUploaded ? "border-success bg-success/5" : "border-border hover:border-primary/50"
+                    }`}
+                  >
+                    <input
+                      type="file"
+                      id={doc.id}
+                      className="hidden"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={() => handleInputChange(doc.id, true)}
+                    />
+                    <label htmlFor={doc.id} className="cursor-pointer block text-center">
+                      <div
+                        className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-4 transition-colors ${
+                          isUploaded ? "bg-success" : "bg-secondary group-hover:bg-primary/10"
+                        }`}
+                      >
+                        {isUploaded ? (
+                          <CheckCircle className="w-6 h-6 text-success-foreground" />
+                        ) : (
+                          <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary" />
+                        )}
+                      </div>
+                      <p className="font-medium text-foreground mb-1">
+                        {doc.label} {doc.required && <span className="text-destructive">*</span>}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {isUploaded ? "Berhasil diupload" : "Klik untuk upload"}
+                      </p>
+                    </label>
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
         );
@@ -498,12 +474,12 @@ const Daftar = () => {
                   <User className="w-5 h-5 text-primary" /> Data Diri
                 </h3>
                 <div className="grid md:grid-cols-2 gap-4 text-sm">
-                  <div><span className="text-muted-foreground">NISN:</span> <span className="font-medium">{formData.nisn || "-"}</span></div>
-                  <div><span className="text-muted-foreground">Nama:</span> <span className="font-medium">{formData.nama_lengkap || "-"}</span></div>
-                  <div><span className="text-muted-foreground">TTL:</span> <span className="font-medium">{formData.tempat_lahir}, {formData.tanggal_lahir || "-"}</span></div>
-                  <div><span className="text-muted-foreground">Jenis Kelamin:</span> <span className="font-medium">{formData.jenis_kelamin === "L" ? "Laki-laki" : "Perempuan"}</span></div>
-                  <div><span className="text-muted-foreground">Asal Sekolah:</span> <span className="font-medium">{formData.asal_sekolah || "-"}</span></div>
-                  <div><span className="text-muted-foreground">No. HP:</span> <span className="font-medium">{formData.no_hp || "-"}</span></div>
+                  <div><span className="text-muted-foreground">NISN:</span> <span className="font-medium">{registration.nisn || "-"}</span></div>
+                  <div><span className="text-muted-foreground">Nama:</span> <span className="font-medium">{registration.nama_lengkap || "-"}</span></div>
+                  <div><span className="text-muted-foreground">TTL:</span> <span className="font-medium">{registration.tempat_lahir}, {registration.tanggal_lahir || "-"}</span></div>
+                  <div><span className="text-muted-foreground">Jenis Kelamin:</span> <span className="font-medium">{registration.jenis_kelamin === "L" ? "Laki-laki" : registration.jenis_kelamin === "P" ? "Perempuan" : "-"}</span></div>
+                  <div><span className="text-muted-foreground">Asal Sekolah:</span> <span className="font-medium">{registration.asal_sekolah || "-"}</span></div>
+                  <div><span className="text-muted-foreground">No. HP:</span> <span className="font-medium">{registration.no_hp || "-"}</span></div>
                 </div>
               </div>
 
@@ -512,8 +488,8 @@ const Daftar = () => {
                   <Users className="w-5 h-5 text-primary" /> Data Orang Tua
                 </h3>
                 <div className="grid md:grid-cols-2 gap-4 text-sm">
-                  <div><span className="text-muted-foreground">Nama Ayah:</span> <span className="font-medium">{formData.nama_ayah || "-"}</span></div>
-                  <div><span className="text-muted-foreground">Nama Ibu:</span> <span className="font-medium">{formData.nama_ibu || "-"}</span></div>
+                  <div><span className="text-muted-foreground">Nama Ayah:</span> <span className="font-medium">{registration.nama_ayah || "-"}</span></div>
+                  <div><span className="text-muted-foreground">Nama Ibu:</span> <span className="font-medium">{registration.nama_ibu || "-"}</span></div>
                 </div>
               </div>
 
@@ -522,26 +498,18 @@ const Daftar = () => {
                   <BookOpen className="w-5 h-5 text-primary" /> Nilai Rapor
                 </h3>
                 <div className="grid grid-cols-5 gap-4 text-center">
-                  <div className="p-3 bg-secondary rounded-xl">
-                    <p className="text-xs text-muted-foreground mb-1">MTK</p>
-                    <p className="font-bold text-foreground">{formData.nilai_mtk || "-"}</p>
-                  </div>
-                  <div className="p-3 bg-secondary rounded-xl">
-                    <p className="text-xs text-muted-foreground mb-1">IPA</p>
-                    <p className="font-bold text-foreground">{formData.nilai_ipa || "-"}</p>
-                  </div>
-                  <div className="p-3 bg-secondary rounded-xl">
-                    <p className="text-xs text-muted-foreground mb-1">IPS</p>
-                    <p className="font-bold text-foreground">{formData.nilai_ips || "-"}</p>
-                  </div>
-                  <div className="p-3 bg-secondary rounded-xl">
-                    <p className="text-xs text-muted-foreground mb-1">B.Indo</p>
-                    <p className="font-bold text-foreground">{formData.nilai_bind || "-"}</p>
-                  </div>
-                  <div className="p-3 bg-secondary rounded-xl">
-                    <p className="text-xs text-muted-foreground mb-1">B.Ing</p>
-                    <p className="font-bold text-foreground">{formData.nilai_bing || "-"}</p>
-                  </div>
+                  {[
+                    { label: "MTK", value: registration.nilai_mtk },
+                    { label: "IPA", value: registration.nilai_ipa },
+                    { label: "IPS", value: registration.nilai_ips },
+                    { label: "B.Indo", value: registration.nilai_bind },
+                    { label: "B.Ing", value: registration.nilai_bing },
+                  ].map((item) => (
+                    <div key={item.label} className="p-3 bg-secondary rounded-xl">
+                      <p className="text-xs text-muted-foreground mb-1">{item.label}</p>
+                      <p className="font-bold text-foreground">{item.value || "-"}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -552,6 +520,8 @@ const Daftar = () => {
         return null;
     }
   };
+
+  if (!auth.isLoggedIn) return null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -565,9 +535,21 @@ const Daftar = () => {
               </div>
               <span className="font-bold text-lg text-foreground">SPMB</span>
             </Link>
-            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-2">
-              <ArrowLeft className="w-4 h-4" /> Kembali
-            </Link>
+
+            <div className="flex items-center gap-4">
+              {registration.lastSavedAt && (
+                <span className="text-xs text-muted-foreground hidden sm:flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  Tersimpan: {new Date(registration.lastSavedAt).toLocaleTimeString("id-ID")}
+                </span>
+              )}
+              <Button variant="ghost" size="sm" onClick={handleSaveDraft} className="gap-2">
+                <Save className="w-4 h-4" /> Simpan Draft
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2">
+                <LogOut className="w-4 h-4" /> Keluar
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -579,13 +561,15 @@ const Daftar = () => {
             {steps.map((step, index) => (
               <div key={step.id} className="flex items-center">
                 <div className="flex flex-col items-center">
-                  <div
+                  <button
+                    onClick={() => step.status !== "pending" && setCurrentStep(step.id)}
+                    disabled={step.status === "pending"}
                     className={`stepper-circle ${
                       step.status === "active"
                         ? "stepper-circle-active"
                         : step.status === "completed"
-                        ? "stepper-circle-completed"
-                        : "stepper-circle-pending"
+                        ? "stepper-circle-completed cursor-pointer"
+                        : "stepper-circle-pending cursor-not-allowed"
                     }`}
                   >
                     {step.status === "completed" ? (
@@ -593,7 +577,7 @@ const Daftar = () => {
                     ) : (
                       <step.icon className="w-5 h-5" />
                     )}
-                  </div>
+                  </button>
                   <span
                     className={`text-xs mt-2 font-medium hidden sm:block ${
                       step.status === "active" ? "text-primary" : "text-muted-foreground"
@@ -647,4 +631,4 @@ const Daftar = () => {
   );
 };
 
-export default Daftar;
+export default Pendaftaran;
