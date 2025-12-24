@@ -68,11 +68,14 @@ const Login = () => {
           description: `Selamat datang kembali, ${userData.nama_lengkap}!`,
         });
 
-        // Redirect based on registration status
-        if (registration.status === "submitted" || mockStudent?.status !== "draft") {
-          navigate("/siswa/dashboard");
-        } else {
+        // Determine the actual status to check
+        const currentStatus = isRegisteredUser ? registration.status : mockStudent?.status;
+        
+        // Redirect based on registration status - draft goes to form, others to dashboard
+        if (currentStatus === "draft") {
           navigate("/siswa/pendaftaran");
+        } else {
+          navigate("/siswa/dashboard");
         }
       } else {
         toast({
