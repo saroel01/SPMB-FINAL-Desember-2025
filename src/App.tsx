@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import CekStatus from "./pages/CekStatus";
 import Pendaftaran from "./pages/siswa/Pendaftaran";
 import SiswaDashboard from "./pages/siswa/Dashboard";
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/login" element={<Login />} />
           <Route path="/daftar" element={<Register />} />
+          <Route path="/cek-status" element={<CekStatus />} />
           <Route path="/siswa/pendaftaran" element={<Pendaftaran />} />
           <Route path="/siswa/dashboard" element={<SiswaDashboard />} />
           <Route path="/admin/login" element={<AdminLogin />} />
