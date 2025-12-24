@@ -8,8 +8,8 @@ export const generateKartuPeserta = (data: RegistrationData, noPendaftaran: stri
     format: [210, 99], // ID Card size
   });
 
-  // Background
-  doc.setFillColor(99, 102, 241); // Primary color
+  // Background - Dark Teal
+  doc.setFillColor(30, 70, 60); // Primary color (dark teal)
   doc.rect(0, 0, 210, 35, "F");
 
   // Header
@@ -87,8 +87,8 @@ export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: 
 
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  // Header
-  doc.setFillColor(99, 102, 241);
+  // Header - Dark Teal
+  doc.setFillColor(30, 70, 60);
   doc.rect(0, 0, pageWidth, 40, "F");
 
   doc.setTextColor(255, 255, 255);
@@ -113,10 +113,10 @@ export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: 
   let y = 85;
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(99, 102, 241);
+  doc.setTextColor(30, 70, 60); // Dark teal
   doc.text("DATA DIRI CALON SISWA", 20, y);
   y += 3;
-  doc.setDrawColor(99, 102, 241);
+  doc.setDrawColor(30, 70, 60);
   doc.line(20, y, pageWidth - 20, y);
   y += 10;
 
@@ -146,7 +146,7 @@ export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: 
   y += 10;
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(99, 102, 241);
+  doc.setTextColor(30, 70, 60);
   doc.text("DATA ORANG TUA", 20, y);
   y += 3;
   doc.line(20, y, pageWidth - 20, y);
@@ -161,7 +161,7 @@ export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: 
   y += 10;
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(99, 102, 241);
+  doc.setTextColor(30, 70, 60);
   doc.text("NILAI RAPOR", 20, y);
   y += 3;
   doc.line(20, y, pageWidth - 20, y);

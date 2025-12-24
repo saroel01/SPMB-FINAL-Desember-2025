@@ -14,6 +14,7 @@ import {
   User,
   Edit,
   XCircle,
+  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRegistrationStore } from "@/store/registrationStore";
@@ -313,6 +314,11 @@ const SiswaDashboard = () => {
                   </Link>
                 ) : (
                   <>
+                    <Link to="/siswa/pendaftaran">
+                      <Button variant="outline" className="w-full justify-start gap-3 border-border hover:bg-secondary rounded-xl mb-3">
+                        <Eye className="w-4 h-4" /> Lihat Data Pendaftaran
+                      </Button>
+                    </Link>
                     <Button variant="outline" className="w-full justify-start gap-3 border-border hover:bg-secondary rounded-xl" onClick={handleCetakKartu}>
                       <Download className="w-4 h-4" /> Cetak Kartu Peserta
                     </Button>

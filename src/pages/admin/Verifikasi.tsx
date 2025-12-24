@@ -81,7 +81,7 @@ const VerifikasiCockpit = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-primary mx-auto flex items-center justify-center mb-4 animate-pulse">
+          <div className="w-16 h-16 rounded-full bg-primary mx-auto flex items-center justify-center mb-4 animate-pulse">
             <ClipboardCheck className="w-8 h-8 text-primary-foreground" />
           </div>
           <p className="text-muted-foreground">Memuat cockpit verifikasi...</p>
@@ -108,9 +108,9 @@ const VerifikasiCockpit = () => {
   return (
     <div className="h-screen bg-background flex overflow-hidden">
       {/* Sidebar Mini */}
-      <aside className="hidden lg:flex w-16 bg-sidebar flex-col items-center py-6 border-r border-sidebar-border">
-        <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center mb-8">
-          <GraduationCap className="w-6 h-6 text-primary-foreground" />
+      <aside className="hidden lg:flex w-16 bg-primary flex-col items-center py-6 border-r border-primary/20">
+        <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center mb-8">
+          <GraduationCap className="w-6 h-6 text-accent" />
         </div>
         <nav className="flex-1 flex flex-col gap-4">
           {[
@@ -125,8 +125,8 @@ const VerifikasiCockpit = () => {
               to={item.href}
               className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                 item.active
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                  : "text-sidebar-foreground/60 hover:bg-sidebar-accent"
+                  ? "bg-accent text-accent-foreground"
+                  : "text-primary-foreground/60 hover:bg-primary-foreground/10"
               }`}
             >
               <item.icon className="w-5 h-5" />
@@ -134,7 +134,7 @@ const VerifikasiCockpit = () => {
           ))}
         </nav>
         <Link to="/login">
-          <Button variant="ghost" size="icon" className="text-sidebar-foreground/60 hover:text-sidebar-foreground">
+          <Button variant="ghost" size="icon" className="text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10">
             <LogOut className="w-5 h-5" />
           </Button>
         </Link>
@@ -255,9 +255,9 @@ const VerifikasiCockpit = () => {
                     </tbody>
                   </table>
                 </div>
-                <div className="mt-4 p-4 bg-primary/10 rounded-xl text-center">
+                <div className="mt-4 p-4 bg-accent/10 rounded-xl text-center">
                   <span className="text-sm text-muted-foreground">Rata-rata Keseluruhan</span>
-                  <p className="text-2xl font-bold text-primary">
+                  <p className="text-2xl font-bold text-accent">
                     {(studentRapor.reduce((acc, r) => acc + r.rata_rata, 0) / studentRapor.length).toFixed(2)}
                   </p>
                 </div>
