@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useRegistrationStore } from "@/store/registrationStore";
 import { mockTimeline } from "@/mocks/data";
-import { generateKartuPeserta, generateBuktiPendaftaran, downloadPDF } from "@/lib/pdfGenerator";
+import { generateKartuPeserta, generateBuktiPendaftaran, generateKartuTes, downloadPDF } from "@/lib/pdfGenerator";
 import { Skeleton } from "@/components/Skeleton";
 
 const SiswaDashboard = () => {
@@ -51,6 +51,11 @@ const SiswaDashboard = () => {
   const handleCetakBukti = () => {
     const doc = generateBuktiPendaftaran(registration, noPendaftaran);
     downloadPDF(doc, `Bukti_Pendaftaran_${registration.nisn}.pdf`);
+  };
+
+  const handleCetakKartuTes = () => {
+    const doc = generateKartuTes(registration, noPendaftaran);
+    downloadPDF(doc, `Kartu_Tes_${registration.nisn}.pdf`);
   };
 
   const getStatusConfig = (status: string) => {
@@ -333,6 +338,11 @@ const SiswaDashboard = () => {
                     <Button variant="outline" className="w-full justify-start gap-3 border-border hover:bg-secondary rounded-xl" onClick={handleCetakBukti}>
                       <FileText className="w-4 h-4" /> Cetak Bukti Pendaftaran
                     </Button>
+                    {registration.status === "tes" && (
+                      <Button className="w-full justify-start gap-3 bg-warning hover:bg-warning/90 text-warning-foreground rounded-xl" onClick={handleCetakKartuTes}>
+                        <FileText className="w-4 h-4" /> Cetak Kartu Tes Jalur Reguler
+                      </Button>
+                    )}
                   </>
                 )}
               </div>
