@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   GraduationCap,
@@ -12,20 +12,45 @@ import {
   Award,
   Calendar,
   User,
+  Edit,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { mockStudents, mockAchievements, mockDocuments, mockTimeline } from "@/mocks/data";
+import { useRegistrationStore } from "@/store/registrationStore";
+import { mockTimeline } from "@/mocks/data";
+import { generateKartuPeserta, generateBuktiPendaftaran, downloadPDF } from "@/lib/pdfGenerator";
+import { Skeleton } from "@/components/Skeleton";
 
 const SiswaDashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const student = mockStudents[0]; // Mock current student
-  const achievements = mockAchievements.filter((a) => a.student_id === student.id);
-  const documents = mockDocuments.filter((d) => d.student_id === student.id);
+  const navigate = useNavigate();
+  const { auth, registration, logout } = useRegistrationStore();
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
+    if (!auth.isLoggedIn || auth.userType !== "siswa") {
+      navigate("/login");
+      return;
+    }
+    const timer = setTimeout(() => setIsLoading(false), 600);
     return () => clearTimeout(timer);
-  }, []);
+  }, [auth, navigate]);
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
+
+  const noPendaftaran = `SPMB-2025-${registration.nisn.slice(-6) || "000000"}`;
+
+  const handleCetakKartu = () => {
+    const doc = generateKartuPeserta(registration, noPendaftaran);
+    downloadPDF(doc, `Kartu_Peserta_${registration.nisn}.pdf`);
+  };
+
+  const handleCetakBukti = () => {
+    const doc = generateBuktiPendaftaran(registration, noPendaftaran);
+    downloadPDF(doc, `Bukti_Pendaftaran_${registration.nisn}.pdf`);
+  };
 
   const getStatusConfig = (status: string) => {
     switch (status) {
@@ -37,22 +62,34 @@ const SiswaDashboard = () => {
         return { color: "bg-info/10 text-info border-info/20", icon: Clock, label: "Terverifikasi" };
       case "submitted":
         return { color: "bg-primary/10 text-primary border-primary/20", icon: Clock, label: "Menunggu Verifikasi" };
+      case "ditolak":
+        return { color: "bg-destructive/10 text-destructive border-destructive/20", icon: XCircle, label: "Ditolak" };
       default:
-        return { color: "bg-secondary text-muted-foreground border-border", icon: Clock, label: "Draft" };
+        return { color: "bg-secondary text-muted-foreground border-border", icon: Edit, label: "Draft - Belum Lengkap" };
     }
   };
 
-  const statusConfig = getStatusConfig(student.status);
+  const statusConfig = getStatusConfig(registration.status);
   const StatusIcon = statusConfig.icon;
+
+  if (!auth.isLoggedIn) return null;
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-primary mx-auto flex items-center justify-center mb-4 animate-pulse">
-            <GraduationCap className="w-8 h-8 text-primary-foreground" />
+      <div className="min-h-screen bg-background">
+        <header className="bg-card border-b border-border h-16" />
+        <div className="container mx-auto px-4 lg:px-8 py-8">
+          <Skeleton className="h-40 w-full rounded-3xl mb-8" />
+          <div className="grid lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <Skeleton className="h-48 w-full rounded-2xl" />
+              <Skeleton className="h-64 w-full rounded-2xl" />
+            </div>
+            <div className="space-y-6">
+              <Skeleton className="h-64 w-full rounded-2xl" />
+              <Skeleton className="h-48 w-full rounded-2xl" />
+            </div>
           </div>
-          <p className="text-muted-foreground">Memuat data...</p>
         </div>
       </div>
     );
@@ -72,13 +109,11 @@ const SiswaDashboard = () => {
             </div>
             <div className="flex items-center gap-4">
               <span className="text-sm text-muted-foreground hidden sm:block">
-                Halo, <span className="font-medium text-foreground">{student.nama_lengkap.split(" ")[0]}</span>
+                Halo, <span className="font-medium text-foreground">{registration.nama_lengkap?.split(" ")[0] || auth.userName}</span>
               </span>
-              <Link to="/login">
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <LogOut className="w-4 h-4" /> Keluar
-                </Button>
-              </Link>
+              <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2">
+                <LogOut className="w-4 h-4" /> Keluar
+              </Button>
             </div>
           </div>
         </div>
@@ -94,16 +129,40 @@ const SiswaDashboard = () => {
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/4" />
           <div className="relative">
             <h1 className="text-2xl md:text-3xl font-bold text-primary-foreground mb-2">
-              Selamat Datang, {student.nama_lengkap}!
+              Selamat Datang, {registration.nama_lengkap || auth.userName}!
             </h1>
-            <p className="text-primary-foreground/80 mb-6">NISN: {student.nisn}</p>
+            <p className="text-primary-foreground/80 mb-2">NISN: {registration.nisn}</p>
+            <p className="text-primary-foreground/80 mb-6">No. Pendaftaran: {noPendaftaran}</p>
 
-            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${statusConfig.color}`}>
+            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border bg-white/20 text-primary-foreground`}>
               <StatusIcon className="w-5 h-5" />
               <span className="font-medium">{statusConfig.label}</span>
             </div>
           </div>
         </motion.div>
+
+        {/* Draft Warning */}
+        {registration.status === "draft" && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-warning/10 border border-warning/30 rounded-2xl p-6 mb-8 flex items-start gap-4"
+          >
+            <AlertCircle className="w-6 h-6 text-warning shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-foreground mb-1">Pendaftaran Belum Lengkap</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Anda belum menyelesaikan pengisian data pendaftaran. Silakan lengkapi semua data untuk mengirim pendaftaran.
+              </p>
+              <Link to="/siswa/pendaftaran">
+                <Button className="bg-warning hover:bg-warning/90 text-warning-foreground gap-2">
+                  <Edit className="w-4 h-4" /> Lanjutkan Pendaftaran
+                </Button>
+              </Link>
+            </div>
+          </motion.div>
+        )}
 
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Content */}
@@ -115,14 +174,15 @@ const SiswaDashboard = () => {
               transition={{ delay: 0.1 }}
               className="bg-card rounded-2xl border border-border p-6"
             >
-              <h2 className="text-lg font-semibold text-foreground mb-4">Status Pendaftaran</h2>
-              
+              <h2 className="text-lg font-semibold text-foreground mb-4">Progress Pendaftaran</h2>
+
               <div className="space-y-4">
                 {[
-                  { label: "Pendaftaran", status: "completed" },
-                  { label: "Verifikasi Berkas", status: student.status === "submitted" ? "active" : "completed" },
-                  { label: "Seleksi Prestasi", status: student.status === "verified" ? "active" : student.status === "lolos" || student.status === "tes" ? "completed" : "pending" },
-                  { label: "Pengumuman", status: student.status === "lolos" || student.status === "tes" ? "completed" : "pending" },
+                  { label: "Buat Akun", status: "completed" },
+                  { label: "Lengkapi Data", status: registration.status === "draft" ? "active" : "completed" },
+                  { label: "Kirim Pendaftaran", status: registration.status === "draft" ? "pending" : "completed" },
+                  { label: "Verifikasi Berkas", status: registration.status === "submitted" ? "active" : registration.status === "draft" ? "pending" : "completed" },
+                  { label: "Pengumuman", status: ["lolos", "tes", "ditolak"].includes(registration.status) ? "completed" : "pending" },
                 ].map((step, index) => (
                   <div key={index} className="flex items-center gap-4">
                     <div
@@ -153,85 +213,46 @@ const SiswaDashboard = () => {
               </div>
             </motion.div>
 
-            {/* Documents */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="bg-card rounded-2xl border border-border p-6"
-            >
-              <h2 className="text-lg font-semibold text-foreground mb-4">Dokumen Saya</h2>
-              
-              <div className="space-y-3">
-                {documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex items-center justify-between p-4 rounded-xl bg-secondary/50"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <FileText className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-foreground capitalize">{doc.jenis}</p>
-                        <p className="text-sm text-muted-foreground">{doc.nama_file}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`text-xs px-3 py-1 rounded-full ${
-                          doc.status === "verified"
-                            ? "bg-success/10 text-success"
-                            : doc.status === "rejected"
-                            ? "bg-destructive/10 text-destructive"
-                            : "bg-warning/10 text-warning"
-                        }`}
-                      >
-                        {doc.status === "verified" ? "Terverifikasi" : doc.status === "rejected" ? "Ditolak" : "Pending"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-
-            {/* Achievements */}
-            {achievements.length > 0 && (
+            {/* Data Summary */}
+            {registration.status !== "draft" && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
+                transition={{ delay: 0.2 }}
                 className="bg-card rounded-2xl border border-border p-6"
               >
-                <h2 className="text-lg font-semibold text-foreground mb-4">Prestasi Saya</h2>
-                
-                <div className="space-y-3">
-                  {achievements.map((ach) => (
-                    <div
-                      key={ach.id}
-                      className="flex items-start gap-4 p-4 rounded-xl bg-gradient-to-r from-primary/5 to-accent/5 border border-primary/10"
-                    >
-                      <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center shrink-0">
-                        <Award className="w-6 h-6 text-primary-foreground" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-foreground">{ach.nama_prestasi}</p>
-                        <p className="text-sm text-muted-foreground">
-                          Tingkat {ach.tingkat.charAt(0).toUpperCase() + ach.tingkat.slice(1)} • {ach.tahun}
-                        </p>
-                        <p className="text-sm text-muted-foreground">{ach.penyelenggara}</p>
-                      </div>
-                      <span
-                        className={`text-xs px-3 py-1 rounded-full ${
-                          ach.status_verifikasi === "verified"
-                            ? "bg-success/10 text-success"
-                            : "bg-warning/10 text-warning"
-                        }`}
-                      >
-                        {ach.status_verifikasi === "verified" ? "Valid" : "Pending"}
+                <h2 className="text-lg font-semibold text-foreground mb-4">Ringkasan Data</h2>
+
+                <div className="grid md:grid-cols-2 gap-4 text-sm">
+                  <div className="space-y-3">
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Nama Lengkap</span>
+                      <span className="font-medium text-foreground">{registration.nama_lengkap}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Asal Sekolah</span>
+                      <span className="font-medium text-foreground">{registration.asal_sekolah}</span>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Rata-rata Nilai</span>
+                      <span className="font-bold text-primary">
+                        {(
+                          (Number(registration.nilai_mtk || 0) +
+                            Number(registration.nilai_ipa || 0) +
+                            Number(registration.nilai_ips || 0) +
+                            Number(registration.nilai_bind || 0) +
+                            Number(registration.nilai_bing || 0)) /
+                          5
+                        ).toFixed(2)}
                       </span>
                     </div>
-                  ))}
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Jalur</span>
+                      <span className="font-medium text-foreground">Prestasi</span>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -247,29 +268,29 @@ const SiswaDashboard = () => {
               className="bg-card rounded-2xl border border-border p-6"
             >
               <div className="text-center mb-6">
-                <div className="w-20 h-20 rounded-2xl bg-secondary mx-auto mb-4 flex items-center justify-center overflow-hidden">
-                  {student.foto_url ? (
-                    <img src={student.foto_url} alt={student.nama_lengkap} className="w-full h-full object-cover" />
+                <div className="w-20 h-24 rounded-2xl bg-secondary mx-auto mb-4 flex items-center justify-center overflow-hidden">
+                  {registration.foto_url ? (
+                    <img src={registration.foto_url} alt={registration.nama_lengkap} className="w-full h-full object-cover" />
                   ) : (
                     <User className="w-10 h-10 text-muted-foreground" />
                   )}
                 </div>
-                <h3 className="font-semibold text-foreground">{student.nama_lengkap}</h3>
-                <p className="text-sm text-muted-foreground">{student.asal_sekolah}</p>
+                <h3 className="font-semibold text-foreground">{registration.nama_lengkap || "-"}</h3>
+                <p className="text-sm text-muted-foreground">{registration.asal_sekolah || "-"}</p>
               </div>
 
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">NISN</span>
-                  <span className="font-medium text-foreground">{student.nisn}</span>
+                  <span className="font-medium text-foreground">{registration.nisn}</span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
-                  <span className="text-muted-foreground">TTL</span>
-                  <span className="font-medium text-foreground">{student.tempat_lahir}, {new Date(student.tanggal_lahir).toLocaleDateString("id-ID")}</span>
+                  <span className="text-muted-foreground">Email</span>
+                  <span className="font-medium text-foreground text-xs">{registration.email}</span>
                 </div>
                 <div className="flex justify-between py-2">
                   <span className="text-muted-foreground">No. HP</span>
-                  <span className="font-medium text-foreground">{student.no_hp_murid}</span>
+                  <span className="font-medium text-foreground">{registration.no_hp || "-"}</span>
                 </div>
               </div>
             </motion.div>
@@ -283,12 +304,22 @@ const SiswaDashboard = () => {
             >
               <h3 className="font-semibold text-foreground mb-4">Aksi Cepat</h3>
               <div className="space-y-3">
-                <Button variant="outline" className="w-full justify-start gap-3">
-                  <Download className="w-4 h-4" /> Cetak Kartu Peserta
-                </Button>
-                <Button variant="outline" className="w-full justify-start gap-3">
-                  <FileText className="w-4 h-4" /> Cetak Bukti Pendaftaran
-                </Button>
+                {registration.status === "draft" ? (
+                  <Link to="/siswa/pendaftaran">
+                    <Button className="w-full justify-start gap-3 bg-gradient-primary hover:opacity-90">
+                      <Edit className="w-4 h-4" /> Lanjutkan Pendaftaran
+                    </Button>
+                  </Link>
+                ) : (
+                  <>
+                    <Button variant="outline" className="w-full justify-start gap-3" onClick={handleCetakKartu}>
+                      <Download className="w-4 h-4" /> Cetak Kartu Peserta
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start gap-3" onClick={handleCetakBukti}>
+                      <FileText className="w-4 h-4" /> Cetak Bukti Pendaftaran
+                    </Button>
+                  </>
+                )}
               </div>
             </motion.div>
 
