@@ -167,6 +167,36 @@ export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: 
   doc.line(20, y, pageWidth - 20, y);
   y += 10;
 
+  // Calculate averages per subject from semester 3, 4, 5
+  const semesters = [data.nilai_semester_3, data.nilai_semester_4, data.nilai_semester_5];
+  const mapels = ['mtk', 'ipa', 'ips', 'bind', 'bing'] as const;
+  const subjectLabels = ["MTK", "IPA", "IPS", "B.Indo", "B.Ing"];
+  
+  const perMapelAvg: Record<string, number> = {};
+  let totalSum = 0;
+  let totalCount = 0;
+  
+  mapels.forEach(mapel => {
+    let sum = 0;
+    let count = 0;
+    semesters.forEach(sem => {
+      const val = parseFloat(sem[mapel]);
+      if (!isNaN(val) && val > 0) {
+        sum += val;
+        count++;
+      }
+    });
+    if (count > 0) {
+      perMapelAvg[mapel] = sum / count;
+      totalSum += sum;
+      totalCount += count;
+    } else {
+      perMapelAvg[mapel] = 0;
+    }
+  });
+  
+  const overallAvg = totalCount > 0 ? totalSum / totalCount : 0;
+  
   // Table header
   doc.setFillColor(245, 247, 250);
   doc.rect(20, y - 5, pageWidth - 40, 8, "F");
@@ -175,30 +205,22 @@ export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: 
   doc.setTextColor(30, 41, 59);
 
   const colWidth = (pageWidth - 40) / 5;
-  const subjects = ["MTK", "IPA", "IPS", "B.Indo", "B.Ing"];
-  const values = [data.nilai_mtk, data.nilai_ipa, data.nilai_ips, data.nilai_bind, data.nilai_bing];
 
-  subjects.forEach((subj, i) => {
+  subjectLabels.forEach((subj, i) => {
     doc.text(subj, 20 + colWidth * i + colWidth / 2, y, { align: "center" });
   });
 
   y += 8;
   doc.setFont("helvetica", "normal");
-  values.forEach((val, i) => {
-    doc.text(val || "-", 20 + colWidth * i + colWidth / 2, y, { align: "center" });
+  mapels.forEach((mapel, i) => {
+    const val = perMapelAvg[mapel];
+    doc.text(val > 0 ? val.toFixed(1) : "-", 20 + colWidth * i + colWidth / 2, y, { align: "center" });
   });
 
   // Average
   y += 10;
-  const avg = (
-    (Number(data.nilai_mtk || 0) +
-      Number(data.nilai_ipa || 0) +
-      Number(data.nilai_ips || 0) +
-      Number(data.nilai_bind || 0) +
-      Number(data.nilai_bing || 0)) / 5
-  ).toFixed(2);
   doc.setFont("helvetica", "bold");
-  doc.text(`Rata-rata: ${avg}`, pageWidth - 20, y, { align: "right" });
+  doc.text(`Rata-rata: ${overallAvg > 0 ? overallAvg.toFixed(2) : "-"}`, pageWidth - 20, y, { align: "right" });
 
   // Footer
   y = 270;

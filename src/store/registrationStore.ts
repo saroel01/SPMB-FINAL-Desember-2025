@@ -9,39 +9,94 @@ export interface Prestasi {
   sertifikat_url: string | null;
 }
 
+// Nilai per semester (semester 3, 4, 5)
+export interface NilaiSemester {
+  mtk: string;
+  ipa: string;
+  ips: string;
+  bind: string;
+  bing: string;
+}
+
 export interface RegistrationData {
   // Step tracking
   currentStep: number;
   lastSavedAt: string | null;
 
-  // Data Diri
-  nisn: string;
-  nama_lengkap: string;
-  tempat_lahir: string;
-  tanggal_lahir: string;
-  jenis_kelamin: string;
-  agama: string;
+  // Data Diri Siswa (Standar DAPODIK)
+  nisn: string;                    // WAJIB - dari sistem
+  nik: string;                     // Opsional - Nomor Induk Kependudukan
+  nama_lengkap: string;            // WAJIB
+  tempat_lahir: string;            // WAJIB
+  tanggal_lahir: string;           // WAJIB
+  jenis_kelamin: string;           // WAJIB
+  agama: string;                   // Opsional
+  
+  // Alamat (Opsional - sesuai DAPODIK)
   alamat: string;
-  no_hp: string;
-  email: string;
-  asal_sekolah: string;
+  rt: string;
+  rw: string;
+  dusun: string;
+  kelurahan: string;
+  kecamatan: string;
+  kabupaten: string;
+  provinsi: string;
+  kode_pos: string;
+  
+  // Kontak
+  no_hp: string;                   // WAJIB
+  email: string;                   // WAJIB - dari sistem
+  
+  // Data Sekolah Asal
+  asal_sekolah: string;            // WAJIB
+  npsn_sekolah_asal: string;       // Opsional - NPSN Sekolah Asal
+  
+  // Data Tambahan (Opsional)
+  anak_ke: string;
+  jumlah_saudara: string;
+  tinggi_badan: string;            // dalam cm
+  berat_badan: string;             // dalam kg
+  lingkar_kepala: string;          // dalam cm
+  jarak_rumah: string;             // dalam km
+  waktu_tempuh: string;            // dalam menit
+  transportasi: string;
+  
   foto_url: string | null;
 
-  // Data Orang Tua
-  nama_ayah: string;
-  pekerjaan_ayah: string;
-  no_hp_ayah: string;
-  nama_ibu: string;
-  pekerjaan_ibu: string;
-  no_hp_ibu: string;
-  alamat_ortu: string;
+  // Data Orang Tua / Wali (Standar DAPODIK)
+  // Ayah
+  nama_ayah: string;               // WAJIB
+  nik_ayah: string;                // Opsional
+  tahun_lahir_ayah: string;        // Opsional
+  pendidikan_ayah: string;         // Opsional
+  pekerjaan_ayah: string;          // Opsional
+  penghasilan_ayah: string;        // Opsional
+  no_hp_ayah: string;              // Opsional
+  
+  // Ibu
+  nama_ibu: string;                // WAJIB
+  nik_ibu: string;                 // Opsional
+  tahun_lahir_ibu: string;         // Opsional
+  pendidikan_ibu: string;          // Opsional
+  pekerjaan_ibu: string;           // Opsional
+  penghasilan_ibu: string;         // Opsional
+  no_hp_ibu: string;               // Opsional
+  
+  // Wali (Opsional)
+  nama_wali: string;
+  nik_wali: string;
+  tahun_lahir_wali: string;
+  pendidikan_wali: string;
+  pekerjaan_wali: string;
+  penghasilan_wali: string;
+  no_hp_wali: string;
+  
+  alamat_ortu: string;             // WAJIB
 
-  // Nilai Rapor
-  nilai_mtk: string;
-  nilai_ipa: string;
-  nilai_ips: string;
-  nilai_bind: string;
-  nilai_bing: string;
+  // Nilai Rapor per Semester (Semester 3, 4, 5)
+  nilai_semester_3: NilaiSemester;
+  nilai_semester_4: NilaiSemester;
+  nilai_semester_5: NilaiSemester;
 
   // Prestasi
   prestasi: Prestasi[];
@@ -76,39 +131,103 @@ interface RegistrationStore {
   resetRegistration: () => void;
   setCurrentStep: (step: number) => void;
   submitRegistration: () => void;
+  
+  // Nilai semester management
+  updateNilaiSemester: (semester: 3 | 4 | 5, nilai: Partial<NilaiSemester>) => void;
 
   // Prestasi management
   addPrestasi: (prestasi: Prestasi) => void;
   updatePrestasi: (id: string, prestasi: Partial<Prestasi>) => void;
   removePrestasi: (id: string) => void;
+  
+  // Helper to calculate average
+  getRataRata: () => { perMapel: Record<string, number>; total: number };
 }
+
+const emptyNilaiSemester: NilaiSemester = {
+  mtk: "",
+  ipa: "",
+  ips: "",
+  bind: "",
+  bing: "",
+};
 
 const initialRegistration: RegistrationData = {
   currentStep: 1,
   lastSavedAt: null,
+  
+  // Data Diri
   nisn: "",
+  nik: "",
   nama_lengkap: "",
   tempat_lahir: "",
   tanggal_lahir: "",
   jenis_kelamin: "",
   agama: "",
+  
+  // Alamat
   alamat: "",
+  rt: "",
+  rw: "",
+  dusun: "",
+  kelurahan: "",
+  kecamatan: "",
+  kabupaten: "",
+  provinsi: "",
+  kode_pos: "",
+  
+  // Kontak
   no_hp: "",
   email: "",
+  
+  // Sekolah Asal
   asal_sekolah: "",
+  npsn_sekolah_asal: "",
+  
+  // Data Tambahan
+  anak_ke: "",
+  jumlah_saudara: "",
+  tinggi_badan: "",
+  berat_badan: "",
+  lingkar_kepala: "",
+  jarak_rumah: "",
+  waktu_tempuh: "",
+  transportasi: "",
+  
   foto_url: null,
+
+  // Data Orang Tua
   nama_ayah: "",
+  nik_ayah: "",
+  tahun_lahir_ayah: "",
+  pendidikan_ayah: "",
   pekerjaan_ayah: "",
+  penghasilan_ayah: "",
   no_hp_ayah: "",
+  
   nama_ibu: "",
+  nik_ibu: "",
+  tahun_lahir_ibu: "",
+  pendidikan_ibu: "",
   pekerjaan_ibu: "",
+  penghasilan_ibu: "",
   no_hp_ibu: "",
+  
+  nama_wali: "",
+  nik_wali: "",
+  tahun_lahir_wali: "",
+  pendidikan_wali: "",
+  pekerjaan_wali: "",
+  penghasilan_wali: "",
+  no_hp_wali: "",
+  
   alamat_ortu: "",
-  nilai_mtk: "",
-  nilai_ipa: "",
-  nilai_ips: "",
-  nilai_bind: "",
-  nilai_bing: "",
+
+  // Nilai Rapor per Semester
+  nilai_semester_3: { ...emptyNilaiSemester },
+  nilai_semester_4: { ...emptyNilaiSemester },
+  nilai_semester_5: { ...emptyNilaiSemester },
+
   prestasi: [],
   dokumen_ijazah: false,
   dokumen_akta: false,
@@ -127,7 +246,7 @@ const initialAuth: AuthState = {
 
 export const useRegistrationStore = create<RegistrationStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       auth: initialAuth,
       setAuth: (auth) => set({ auth }),
       logout: () => set({ auth: initialAuth }),
@@ -154,6 +273,54 @@ export const useRegistrationStore = create<RegistrationStore>()(
             lastSavedAt: new Date().toISOString(),
           },
         })),
+
+      // Update nilai per semester
+      updateNilaiSemester: (semester, nilai) =>
+        set((state) => ({
+          registration: {
+            ...state.registration,
+            [`nilai_semester_${semester}`]: {
+              ...state.registration[`nilai_semester_${semester}` as keyof RegistrationData] as NilaiSemester,
+              ...nilai,
+            },
+            lastSavedAt: new Date().toISOString(),
+          },
+        })),
+
+      // Calculate rata-rata
+      getRataRata: () => {
+        const reg = get().registration;
+        const semesters = [reg.nilai_semester_3, reg.nilai_semester_4, reg.nilai_semester_5];
+        const mapels = ['mtk', 'ipa', 'ips', 'bind', 'bing'] as const;
+        
+        const perMapel: Record<string, number> = {};
+        let totalSum = 0;
+        let totalCount = 0;
+        
+        mapels.forEach(mapel => {
+          let sum = 0;
+          let count = 0;
+          semesters.forEach(sem => {
+            const val = parseFloat(sem[mapel]);
+            if (!isNaN(val) && val > 0) {
+              sum += val;
+              count++;
+            }
+          });
+          if (count > 0) {
+            perMapel[mapel] = sum / count;
+            totalSum += sum;
+            totalCount += count;
+          } else {
+            perMapel[mapel] = 0;
+          }
+        });
+        
+        return {
+          perMapel,
+          total: totalCount > 0 ? totalSum / totalCount : 0,
+        };
+      },
 
       // Prestasi management
       addPrestasi: (prestasi) =>

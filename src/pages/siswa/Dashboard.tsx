@@ -240,14 +240,22 @@ const SiswaDashboard = () => {
                     <div className="flex justify-between py-2 border-b border-border">
                       <span className="text-muted-foreground">Rata-rata Nilai</span>
                       <span className="font-bold text-accent">
-                        {(
-                          (Number(registration.nilai_mtk || 0) +
-                            Number(registration.nilai_ipa || 0) +
-                            Number(registration.nilai_ips || 0) +
-                            Number(registration.nilai_bind || 0) +
-                            Number(registration.nilai_bing || 0)) /
-                          5
-                        ).toFixed(2)}
+                        {(() => {
+                          const semesters = [registration.nilai_semester_3, registration.nilai_semester_4, registration.nilai_semester_5];
+                          const mapels = ['mtk', 'ipa', 'ips', 'bind', 'bing'] as const;
+                          let totalSum = 0;
+                          let totalCount = 0;
+                          mapels.forEach(mapel => {
+                            semesters.forEach(sem => {
+                              const val = parseFloat(sem[mapel]);
+                              if (!isNaN(val) && val > 0) {
+                                totalSum += val;
+                                totalCount++;
+                              }
+                            });
+                          });
+                          return totalCount > 0 ? (totalSum / totalCount).toFixed(2) : "-";
+                        })()}
                       </span>
                     </div>
                     <div className="flex justify-between py-2 border-b border-border">

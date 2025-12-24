@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useRegistrationStore, Prestasi } from "@/store/registrationStore";
+import { useRegistrationStore, Prestasi, NilaiSemester } from "@/store/registrationStore";
 
 type StepStatus = "pending" | "active" | "completed";
 
@@ -55,7 +55,9 @@ const Pendaftaran = () => {
     logout,
     addPrestasi,
     updatePrestasi,
-    removePrestasi
+    removePrestasi,
+    updateNilaiSemester,
+    getRataRata
   } = useRegistrationStore();
 
   const [fotoPreview, setFotoPreview] = useState<string | null>(registration.foto_url);
@@ -450,6 +452,15 @@ const Pendaftaran = () => {
         );
 
       case 3:
+        const rataRata = getRataRata();
+        const mapelLabels: Record<string, string> = {
+          mtk: "Matematika",
+          ipa: "IPA",
+          ips: "IPS",
+          bind: "Bahasa Indonesia",
+          bing: "Bahasa Inggris",
+        };
+        
         return (
           <motion.div
             initial={{ opacity: 0, x: 20 }}
@@ -459,48 +470,63 @@ const Pendaftaran = () => {
           >
             <div className="text-center mb-8">
               <h2 className="text-2xl font-bold text-foreground">Nilai Rapor</h2>
-              <p className="text-muted-foreground mt-2">Masukkan rata-rata nilai rapor semester 1-5</p>
+              <p className="text-muted-foreground mt-2">Masukkan nilai rapor semester 3, 4, dan 5</p>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[
-                { key: "nilai_mtk", label: "Matematika" },
-                { key: "nilai_ipa", label: "IPA" },
-                { key: "nilai_ips", label: "IPS" },
-                { key: "nilai_bind", label: "Bahasa Indonesia" },
-                { key: "nilai_bing", label: "Bahasa Inggris" },
-              ].map((field) => (
-                <div key={field.key} className="space-y-2">
-                  <Label>{field.label} *</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    placeholder="0-100"
-                    value={registration[field.key as keyof typeof registration] as string}
-                    onChange={(e) => handleInputChange(field.key, e.target.value)}
-                    className="h-12 text-center text-lg font-semibold"
-                    disabled={isReadOnly}
-                  />
+            {/* Semester 3, 4, 5 */}
+            {([3, 4, 5] as const).map((semester) => {
+              const nilaiKey = `nilai_semester_${semester}` as keyof typeof registration;
+              const nilaiData = registration[nilaiKey] as NilaiSemester;
+              
+              return (
+                <div key={semester} className="bg-secondary/30 rounded-2xl p-6">
+                  <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <BookOpen className="w-5 h-5 text-primary" />
+                    Semester {semester}
+                  </h3>
+                  <div className="grid grid-cols-5 gap-3">
+                    {(["mtk", "ipa", "ips", "bind", "bing"] as const).map((mapel) => (
+                      <div key={mapel} className="space-y-1">
+                        <Label className="text-xs">{mapelLabels[mapel]}</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          placeholder="0-100"
+                          value={nilaiData[mapel]}
+                          onChange={(e) => updateNilaiSemester(semester, { [mapel]: e.target.value })}
+                          className="h-10 text-center font-medium"
+                          disabled={isReadOnly}
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
 
-            {(registration.nilai_mtk || registration.nilai_ipa) && (
-              <div className="bg-primary rounded-2xl p-6 text-center mt-8">
-                <p className="text-primary-foreground/70 mb-2">Rata-rata Nilai</p>
+            {/* Rata-rata otomatis */}
+            <div className="bg-primary rounded-2xl p-6 mt-8">
+              <div className="text-center mb-4">
+                <p className="text-primary-foreground/70 mb-1">Rata-rata Keseluruhan</p>
                 <p className="text-4xl font-bold text-primary-foreground">
-                  {(
-                    (Number(registration.nilai_mtk || 0) +
-                      Number(registration.nilai_ipa || 0) +
-                      Number(registration.nilai_ips || 0) +
-                      Number(registration.nilai_bind || 0) +
-                      Number(registration.nilai_bing || 0)) /
-                    5
-                  ).toFixed(1)}
+                  {rataRata.total > 0 ? rataRata.total.toFixed(2) : "-"}
                 </p>
               </div>
-            )}
+              
+              {rataRata.total > 0 && (
+                <div className="grid grid-cols-5 gap-2 mt-4">
+                  {(["mtk", "ipa", "ips", "bind", "bing"] as const).map((mapel) => (
+                    <div key={mapel} className="text-center bg-primary-foreground/10 rounded-lg p-2">
+                      <p className="text-xs text-primary-foreground/70">{mapelLabels[mapel]}</p>
+                      <p className="font-bold text-primary-foreground">
+                        {rataRata.perMapel[mapel] > 0 ? rataRata.perMapel[mapel].toFixed(1) : "-"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </motion.div>
         );
 
@@ -739,21 +765,28 @@ const Pendaftaran = () => {
 
               <div className="bg-card rounded-2xl border border-border p-6">
                 <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-primary" /> Nilai Rapor
+                  <BookOpen className="w-5 h-5 text-primary" /> Nilai Rapor (Rata-rata Semester 3-5)
                 </h3>
                 <div className="grid grid-cols-5 gap-4 text-center">
-                  {[
-                    { label: "MTK", value: registration.nilai_mtk },
-                    { label: "IPA", value: registration.nilai_ipa },
-                    { label: "IPS", value: registration.nilai_ips },
-                    { label: "B.Indo", value: registration.nilai_bind },
-                    { label: "B.Ing", value: registration.nilai_bing },
-                  ].map((item) => (
-                    <div key={item.label} className="p-3 bg-secondary rounded-xl">
-                      <p className="text-xs text-muted-foreground mb-1">{item.label}</p>
-                      <p className="font-bold text-foreground">{item.value || "-"}</p>
-                    </div>
-                  ))}
+                  {(() => {
+                    const avg = getRataRata();
+                    return [
+                      { label: "MTK", value: avg.perMapel.mtk },
+                      { label: "IPA", value: avg.perMapel.ipa },
+                      { label: "IPS", value: avg.perMapel.ips },
+                      { label: "B.Indo", value: avg.perMapel.bind },
+                      { label: "B.Ing", value: avg.perMapel.bing },
+                    ].map((item) => (
+                      <div key={item.label} className="p-3 bg-secondary rounded-xl">
+                        <p className="text-xs text-muted-foreground mb-1">{item.label}</p>
+                        <p className="font-bold text-foreground">{item.value > 0 ? item.value.toFixed(1) : "-"}</p>
+                      </div>
+                    ));
+                  })()}
+                </div>
+                <div className="mt-4 text-center">
+                  <span className="text-muted-foreground">Total Rata-rata: </span>
+                  <span className="font-bold text-accent">{getRataRata().total > 0 ? getRataRata().total.toFixed(2) : "-"}</span>
                 </div>
               </div>
 
