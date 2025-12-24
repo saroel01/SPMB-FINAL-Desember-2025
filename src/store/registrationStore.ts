@@ -1,6 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+export interface Prestasi {
+  id: string;
+  nama_prestasi: string;
+  tingkat: "sekolah" | "kecamatan" | "kabupaten" | "provinsi" | "nasional" | "internasional";
+  tahun: string;
+  sertifikat_url: string | null;
+}
+
 export interface RegistrationData {
   // Step tracking
   currentStep: number;
@@ -35,12 +43,14 @@ export interface RegistrationData {
   nilai_bind: string;
   nilai_bing: string;
 
+  // Prestasi
+  prestasi: Prestasi[];
+
   // Upload status
   dokumen_ijazah: boolean;
   dokumen_akta: boolean;
   dokumen_kk: boolean;
   dokumen_rapor: boolean;
-  dokumen_sertifikat: boolean;
 
   // Status
   status: "draft" | "submitted" | "verified" | "lolos" | "tes" | "ditolak";
@@ -66,6 +76,11 @@ interface RegistrationStore {
   resetRegistration: () => void;
   setCurrentStep: (step: number) => void;
   submitRegistration: () => void;
+
+  // Prestasi management
+  addPrestasi: (prestasi: Prestasi) => void;
+  updatePrestasi: (id: string, prestasi: Partial<Prestasi>) => void;
+  removePrestasi: (id: string) => void;
 }
 
 const initialRegistration: RegistrationData = {
@@ -94,11 +109,11 @@ const initialRegistration: RegistrationData = {
   nilai_ips: "",
   nilai_bind: "",
   nilai_bing: "",
+  prestasi: [],
   dokumen_ijazah: false,
   dokumen_akta: false,
   dokumen_kk: false,
   dokumen_rapor: false,
-  dokumen_sertifikat: false,
   status: "draft",
 };
 
@@ -136,6 +151,34 @@ export const useRegistrationStore = create<RegistrationStore>()(
           registration: {
             ...state.registration,
             status: "submitted",
+            lastSavedAt: new Date().toISOString(),
+          },
+        })),
+
+      // Prestasi management
+      addPrestasi: (prestasi) =>
+        set((state) => ({
+          registration: {
+            ...state.registration,
+            prestasi: [...state.registration.prestasi, prestasi],
+            lastSavedAt: new Date().toISOString(),
+          },
+        })),
+      updatePrestasi: (id, updatedPrestasi) =>
+        set((state) => ({
+          registration: {
+            ...state.registration,
+            prestasi: state.registration.prestasi.map((p) =>
+              p.id === id ? { ...p, ...updatedPrestasi } : p
+            ),
+            lastSavedAt: new Date().toISOString(),
+          },
+        })),
+      removePrestasi: (id) =>
+        set((state) => ({
+          registration: {
+            ...state.registration,
+            prestasi: state.registration.prestasi.filter((p) => p.id !== id),
             lastSavedAt: new Date().toISOString(),
           },
         })),

@@ -14,6 +14,11 @@ import {
   LogOut,
   Save,
   Clock,
+  Award,
+  Plus,
+  Trash2,
+  Eye,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useRegistrationStore } from "@/store/registrationStore";
+import { useRegistrationStore, Prestasi } from "@/store/registrationStore";
 
 type StepStatus = "pending" | "active" | "completed";
 
@@ -41,9 +46,28 @@ interface Step {
 const Pendaftaran = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { auth, registration, updateRegistration, setCurrentStep, submitRegistration, logout } = useRegistrationStore();
+  const { 
+    auth, 
+    registration, 
+    updateRegistration, 
+    setCurrentStep, 
+    submitRegistration, 
+    logout,
+    addPrestasi,
+    updatePrestasi,
+    removePrestasi
+  } = useRegistrationStore();
 
   const [fotoPreview, setFotoPreview] = useState<string | null>(registration.foto_url);
+  const [newPrestasi, setNewPrestasi] = useState<Partial<Prestasi>>({
+    nama_prestasi: "",
+    tingkat: "kabupaten",
+    tahun: new Date().getFullYear().toString(),
+    sertifikat_url: null,
+  });
+
+  // Check if form should be read-only (already submitted)
+  const isReadOnly = registration.status !== "draft";
 
   // Redirect if not logged in
   useEffect(() => {
@@ -58,15 +82,17 @@ const Pendaftaran = () => {
     { id: 1, title: "Data Diri", icon: User, status: currentStep === 1 ? "active" : currentStep > 1 ? "completed" : "pending" },
     { id: 2, title: "Data Orang Tua", icon: Users, status: currentStep === 2 ? "active" : currentStep > 2 ? "completed" : "pending" },
     { id: 3, title: "Nilai Rapor", icon: BookOpen, status: currentStep === 3 ? "active" : currentStep > 3 ? "completed" : "pending" },
-    { id: 4, title: "Upload Dokumen", icon: Upload, status: currentStep === 4 ? "active" : currentStep > 4 ? "completed" : "pending" },
+    { id: 4, title: "Prestasi & Dokumen", icon: Award, status: currentStep === 4 ? "active" : currentStep > 4 ? "completed" : "pending" },
     { id: 5, title: "Review", icon: CheckCircle, status: currentStep === 5 ? "active" : "pending" },
   ];
 
   const handleInputChange = (field: string, value: string | boolean) => {
+    if (isReadOnly) return;
     updateRegistration({ [field]: value });
   };
 
   const handleFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isReadOnly) return;
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
@@ -79,10 +105,52 @@ const Pendaftaran = () => {
     }
   };
 
+  const handleAddPrestasi = () => {
+    if (!newPrestasi.nama_prestasi?.trim()) {
+      toast({ title: "Error", description: "Nama prestasi wajib diisi", variant: "destructive" });
+      return;
+    }
+    
+    const prestasi: Prestasi = {
+      id: Date.now().toString(),
+      nama_prestasi: newPrestasi.nama_prestasi || "",
+      tingkat: newPrestasi.tingkat as Prestasi["tingkat"] || "kabupaten",
+      tahun: newPrestasi.tahun || new Date().getFullYear().toString(),
+      sertifikat_url: newPrestasi.sertifikat_url || null,
+    };
+    
+    addPrestasi(prestasi);
+    setNewPrestasi({
+      nama_prestasi: "",
+      tingkat: "kabupaten",
+      tahun: new Date().getFullYear().toString(),
+      sertifikat_url: null,
+    });
+    toast({ title: "Berhasil", description: "Prestasi berhasil ditambahkan" });
+  };
+
+  const handleSertifikatChange = (e: React.ChangeEvent<HTMLInputElement>, prestasiId?: string) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        if (prestasiId) {
+          updatePrestasi(prestasiId, { sertifikat_url: result });
+        } else {
+          setNewPrestasi(prev => ({ ...prev, sertifikat_url: result }));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const nextStep = () => {
     if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
-      toast({ title: "Data Tersimpan", description: "Progress Anda telah disimpan otomatis." });
+      if (!isReadOnly) {
+        toast({ title: "Data Tersimpan", description: "Progress Anda telah disimpan otomatis." });
+      }
     }
   };
 
@@ -91,10 +159,12 @@ const Pendaftaran = () => {
   };
 
   const handleSaveDraft = () => {
+    if (isReadOnly) return;
     toast({ title: "Draft Tersimpan", description: "Data Anda telah disimpan. Anda bisa melanjutkan kapan saja." });
   };
 
   const handleSubmit = () => {
+    if (isReadOnly) return;
     submitRegistration();
     toast({
       title: "Pendaftaran Berhasil!",
@@ -106,6 +176,18 @@ const Pendaftaran = () => {
   const handleLogout = () => {
     logout();
     navigate("/");
+  };
+
+  const getTingkatLabel = (tingkat: string) => {
+    const labels: Record<string, string> = {
+      sekolah: "Sekolah",
+      kecamatan: "Kecamatan",
+      kabupaten: "Kabupaten/Kota",
+      provinsi: "Provinsi",
+      nasional: "Nasional",
+      internasional: "Internasional",
+    };
+    return labels[tingkat] || tingkat;
   };
 
   const renderStepContent = () => {
@@ -120,7 +202,15 @@ const Pendaftaran = () => {
           >
             <div className="text-center mb-8">
               <h2 className="text-2xl font-bold text-foreground">Data Diri Calon Siswa</h2>
-              <p className="text-muted-foreground mt-2">Lengkapi informasi pribadi sesuai dokumen resmi</p>
+              <p className="text-muted-foreground mt-2">
+                {isReadOnly ? "Data pendaftaran Anda (hanya baca)" : "Lengkapi informasi pribadi sesuai dokumen resmi"}
+              </p>
+              {isReadOnly && (
+                <div className="inline-flex items-center gap-2 px-4 py-2 mt-4 rounded-full bg-info/10 text-info text-sm">
+                  <Eye className="w-4 h-4" />
+                  Mode Lihat - Data tidak dapat diubah
+                </div>
+              )}
             </div>
 
             {/* Foto Upload */}
@@ -136,12 +226,14 @@ const Pendaftaran = () => {
                     </div>
                   )}
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFotoChange}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                />
+                {!isReadOnly && (
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFotoChange}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                  />
+                )}
               </div>
             </div>
 
@@ -157,6 +249,7 @@ const Pendaftaran = () => {
                   value={registration.nama_lengkap}
                   onChange={(e) => handleInputChange("nama_lengkap", e.target.value)}
                   className="h-12"
+                  disabled={isReadOnly}
                 />
               </div>
               <div className="space-y-2">
@@ -166,6 +259,7 @@ const Pendaftaran = () => {
                   value={registration.tempat_lahir}
                   onChange={(e) => handleInputChange("tempat_lahir", e.target.value)}
                   className="h-12"
+                  disabled={isReadOnly}
                 />
               </div>
               <div className="space-y-2">
@@ -175,11 +269,16 @@ const Pendaftaran = () => {
                   value={registration.tanggal_lahir}
                   onChange={(e) => handleInputChange("tanggal_lahir", e.target.value)}
                   className="h-12"
+                  disabled={isReadOnly}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Jenis Kelamin *</Label>
-                <Select value={registration.jenis_kelamin} onValueChange={(v) => handleInputChange("jenis_kelamin", v)}>
+                <Select 
+                  value={registration.jenis_kelamin} 
+                  onValueChange={(v) => handleInputChange("jenis_kelamin", v)}
+                  disabled={isReadOnly}
+                >
                   <SelectTrigger className="h-12">
                     <SelectValue placeholder="Pilih jenis kelamin" />
                   </SelectTrigger>
@@ -191,7 +290,11 @@ const Pendaftaran = () => {
               </div>
               <div className="space-y-2">
                 <Label>Agama *</Label>
-                <Select value={registration.agama} onValueChange={(v) => handleInputChange("agama", v)}>
+                <Select 
+                  value={registration.agama} 
+                  onValueChange={(v) => handleInputChange("agama", v)}
+                  disabled={isReadOnly}
+                >
                   <SelectTrigger className="h-12">
                     <SelectValue placeholder="Pilih agama" />
                   </SelectTrigger>
@@ -212,6 +315,7 @@ const Pendaftaran = () => {
                   value={registration.no_hp}
                   onChange={(e) => handleInputChange("no_hp", e.target.value)}
                   className="h-12"
+                  disabled={isReadOnly}
                 />
               </div>
               <div className="space-y-2">
@@ -230,6 +334,7 @@ const Pendaftaran = () => {
                   value={registration.asal_sekolah}
                   onChange={(e) => handleInputChange("asal_sekolah", e.target.value)}
                   className="h-12"
+                  disabled={isReadOnly}
                 />
               </div>
             </div>
@@ -240,6 +345,7 @@ const Pendaftaran = () => {
                 value={registration.alamat}
                 onChange={(e) => handleInputChange("alamat", e.target.value)}
                 rows={3}
+                disabled={isReadOnly}
               />
             </div>
           </motion.div>
@@ -268,6 +374,7 @@ const Pendaftaran = () => {
                     value={registration.nama_ayah}
                     onChange={(e) => handleInputChange("nama_ayah", e.target.value)}
                     className="h-12"
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div className="space-y-2">
@@ -277,6 +384,7 @@ const Pendaftaran = () => {
                     value={registration.pekerjaan_ayah}
                     onChange={(e) => handleInputChange("pekerjaan_ayah", e.target.value)}
                     className="h-12"
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
@@ -286,6 +394,7 @@ const Pendaftaran = () => {
                     value={registration.no_hp_ayah}
                     onChange={(e) => handleInputChange("no_hp_ayah", e.target.value)}
                     className="h-12"
+                    disabled={isReadOnly}
                   />
                 </div>
               </div>
@@ -301,6 +410,7 @@ const Pendaftaran = () => {
                     value={registration.nama_ibu}
                     onChange={(e) => handleInputChange("nama_ibu", e.target.value)}
                     className="h-12"
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div className="space-y-2">
@@ -310,6 +420,7 @@ const Pendaftaran = () => {
                     value={registration.pekerjaan_ibu}
                     onChange={(e) => handleInputChange("pekerjaan_ibu", e.target.value)}
                     className="h-12"
+                    disabled={isReadOnly}
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
@@ -319,6 +430,7 @@ const Pendaftaran = () => {
                     value={registration.no_hp_ibu}
                     onChange={(e) => handleInputChange("no_hp_ibu", e.target.value)}
                     className="h-12"
+                    disabled={isReadOnly}
                   />
                 </div>
               </div>
@@ -331,6 +443,7 @@ const Pendaftaran = () => {
                 value={registration.alamat_ortu}
                 onChange={(e) => handleInputChange("alamat_ortu", e.target.value)}
                 rows={3}
+                disabled={isReadOnly}
               />
             </div>
           </motion.div>
@@ -367,14 +480,15 @@ const Pendaftaran = () => {
                     value={registration[field.key as keyof typeof registration] as string}
                     onChange={(e) => handleInputChange(field.key, e.target.value)}
                     className="h-12 text-center text-lg font-semibold"
+                    disabled={isReadOnly}
                   />
                 </div>
               ))}
             </div>
 
             {(registration.nilai_mtk || registration.nilai_ipa) && (
-              <div className="bg-gradient-primary rounded-2xl p-6 text-center mt-8">
-                <p className="text-primary-foreground/80 mb-2">Rata-rata Nilai</p>
+              <div className="bg-primary rounded-2xl p-6 text-center mt-8">
+                <p className="text-primary-foreground/70 mb-2">Rata-rata Nilai</p>
                 <p className="text-4xl font-bold text-primary-foreground">
                   {(
                     (Number(registration.nilai_mtk || 0) +
@@ -396,58 +510,186 @@ const Pendaftaran = () => {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-6"
+            className="space-y-8"
           >
             <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold text-foreground">Upload Dokumen</h2>
-              <p className="text-muted-foreground mt-2">Unggah dokumen pendukung dalam format PDF/JPG</p>
+              <h2 className="text-2xl font-bold text-foreground">Prestasi & Dokumen</h2>
+              <p className="text-muted-foreground mt-2">Masukkan prestasi dan unggah dokumen pendukung</p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-5">
-              {[
-                { id: "dokumen_ijazah", label: "Ijazah / SKL", required: true },
-                { id: "dokumen_akta", label: "Akta Kelahiran", required: true },
-                { id: "dokumen_kk", label: "Kartu Keluarga", required: true },
-                { id: "dokumen_rapor", label: "Scan Rapor", required: true },
-                { id: "dokumen_sertifikat", label: "Sertifikat Prestasi", required: false },
-              ].map((doc) => {
-                const isUploaded = registration[doc.id as keyof typeof registration] as boolean;
-                return (
-                  <div
-                    key={doc.id}
-                    className={`border-2 border-dashed rounded-2xl p-6 transition-colors cursor-pointer group ${
-                      isUploaded ? "border-success bg-success/5" : "border-border hover:border-primary/50"
-                    }`}
-                  >
-                    <input
-                      type="file"
-                      id={doc.id}
-                      className="hidden"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={() => handleInputChange(doc.id, true)}
-                    />
-                    <label htmlFor={doc.id} className="cursor-pointer block text-center">
-                      <div
-                        className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-4 transition-colors ${
-                          isUploaded ? "bg-success" : "bg-secondary group-hover:bg-primary/10"
-                        }`}
-                      >
-                        {isUploaded ? (
-                          <CheckCircle className="w-6 h-6 text-success-foreground" />
-                        ) : (
-                          <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary" />
-                        )}
+            {/* Prestasi Section */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-lg text-foreground flex items-center gap-2">
+                  <Award className="w-5 h-5 text-accent" />
+                  Data Prestasi
+                </h3>
+                <span className="text-sm text-muted-foreground">
+                  {registration.prestasi.length} prestasi tercatat
+                </span>
+              </div>
+
+              {/* Existing Prestasi List */}
+              {registration.prestasi.length > 0 && (
+                <div className="space-y-3">
+                  {registration.prestasi.map((p) => (
+                    <div
+                      key={p.id}
+                      className="bg-accent/5 border border-accent/20 rounded-xl p-4 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex-1">
+                        <p className="font-medium text-foreground">{p.nama_prestasi}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {getTingkatLabel(p.tingkat)} • {p.tahun}
+                          {p.sertifikat_url && (
+                            <span className="text-accent ml-2">✓ Sertifikat</span>
+                          )}
+                        </p>
                       </div>
-                      <p className="font-medium text-foreground mb-1">
-                        {doc.label} {doc.required && <span className="text-destructive">*</span>}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {isUploaded ? "Berhasil diupload" : "Klik untuk upload"}
-                      </p>
-                    </label>
+                      {!isReadOnly && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removePrestasi(p.id)}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add New Prestasi Form */}
+              {!isReadOnly && (
+                <div className="bg-secondary/50 rounded-2xl p-6 space-y-4">
+                  <h4 className="font-medium text-foreground flex items-center gap-2">
+                    <Plus className="w-4 h-4" />
+                    Tambah Prestasi Baru
+                  </h4>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Nama Prestasi *</Label>
+                      <Input
+                        placeholder="Juara 1 Lomba Matematika"
+                        value={newPrestasi.nama_prestasi}
+                        onChange={(e) => setNewPrestasi(prev => ({ ...prev, nama_prestasi: e.target.value }))}
+                        className="h-12"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Tingkat *</Label>
+                      <Select
+                        value={newPrestasi.tingkat}
+                        onValueChange={(v) => setNewPrestasi(prev => ({ ...prev, tingkat: v as Prestasi["tingkat"] }))}
+                      >
+                        <SelectTrigger className="h-12">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="sekolah">Sekolah</SelectItem>
+                          <SelectItem value="kecamatan">Kecamatan</SelectItem>
+                          <SelectItem value="kabupaten">Kabupaten/Kota</SelectItem>
+                          <SelectItem value="provinsi">Provinsi</SelectItem>
+                          <SelectItem value="nasional">Nasional</SelectItem>
+                          <SelectItem value="internasional">Internasional</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Tahun *</Label>
+                      <Input
+                        type="number"
+                        min="2015"
+                        max={new Date().getFullYear()}
+                        placeholder="2024"
+                        value={newPrestasi.tahun}
+                        onChange={(e) => setNewPrestasi(prev => ({ ...prev, tahun: e.target.value }))}
+                        className="h-12"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Sertifikat / Bukti</Label>
+                      <div className="relative">
+                        <Input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={(e) => handleSertifikatChange(e)}
+                          className="h-12"
+                        />
+                      </div>
+                      {newPrestasi.sertifikat_url && (
+                        <p className="text-xs text-accent flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3" /> File terpilih
+                        </p>
+                      )}
+                    </div>
                   </div>
-                );
-              })}
+                  <Button
+                    onClick={handleAddPrestasi}
+                    className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2"
+                  >
+                    <Plus className="w-4 h-4" /> Tambah Prestasi
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Dokumen Section */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-lg text-foreground flex items-center gap-2">
+                <FileText className="w-5 h-5 text-primary" />
+                Upload Dokumen Wajib
+              </h3>
+              
+              <div className="grid md:grid-cols-2 gap-5">
+                {[
+                  { id: "dokumen_ijazah", label: "Ijazah / SKL", required: true },
+                  { id: "dokumen_akta", label: "Akta Kelahiran", required: true },
+                  { id: "dokumen_kk", label: "Kartu Keluarga", required: true },
+                  { id: "dokumen_rapor", label: "Scan Rapor", required: true },
+                ].map((doc) => {
+                  const isUploaded = registration[doc.id as keyof typeof registration] as boolean;
+                  return (
+                    <div
+                      key={doc.id}
+                      className={`border-2 border-dashed rounded-2xl p-6 transition-colors ${
+                        isUploaded ? "border-accent bg-accent/5" : "border-border hover:border-primary/50"
+                      } ${isReadOnly ? "" : "cursor-pointer group"}`}
+                    >
+                      {!isReadOnly && (
+                        <input
+                          type="file"
+                          id={doc.id}
+                          className="hidden"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={() => handleInputChange(doc.id, true)}
+                        />
+                      )}
+                      <label htmlFor={isReadOnly ? undefined : doc.id} className={`block text-center ${isReadOnly ? "" : "cursor-pointer"}`}>
+                        <div
+                          className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-4 transition-colors ${
+                            isUploaded ? "bg-accent" : "bg-secondary group-hover:bg-primary/10"
+                          }`}
+                        >
+                          {isUploaded ? (
+                            <CheckCircle className="w-6 h-6 text-accent-foreground" />
+                          ) : (
+                            <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary" />
+                          )}
+                        </div>
+                        <p className="font-medium text-foreground mb-1">
+                          {doc.label} {doc.required && <span className="text-destructive">*</span>}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {isUploaded ? "Berhasil diupload" : "Klik untuk upload"}
+                        </p>
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </motion.div>
         );
@@ -461,11 +703,13 @@ const Pendaftaran = () => {
             className="space-y-6"
           >
             <div className="text-center mb-8">
-              <div className="w-20 h-20 rounded-full bg-success/10 mx-auto flex items-center justify-center mb-4">
-                <CheckCircle className="w-10 h-10 text-success" />
+              <div className="w-20 h-20 rounded-full bg-accent/10 mx-auto flex items-center justify-center mb-4">
+                <CheckCircle className="w-10 h-10 text-accent" />
               </div>
               <h2 className="text-2xl font-bold text-foreground">Review Data</h2>
-              <p className="text-muted-foreground mt-2">Pastikan semua data sudah benar sebelum mengirim</p>
+              <p className="text-muted-foreground mt-2">
+                {isReadOnly ? "Data pendaftaran Anda" : "Pastikan semua data sudah benar sebelum mengirim"}
+              </p>
             </div>
 
             <div className="space-y-4">
@@ -512,6 +756,22 @@ const Pendaftaran = () => {
                   ))}
                 </div>
               </div>
+
+              {registration.prestasi.length > 0 && (
+                <div className="bg-card rounded-2xl border border-border p-6">
+                  <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <Award className="w-5 h-5 text-accent" /> Prestasi ({registration.prestasi.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {registration.prestasi.map((p) => (
+                      <div key={p.id} className="flex items-center justify-between text-sm py-2 border-b border-border last:border-0">
+                        <span className="font-medium">{p.nama_prestasi}</span>
+                        <span className="text-muted-foreground">{getTingkatLabel(p.tingkat)} • {p.tahun}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
         );
@@ -530,7 +790,7 @@ const Pendaftaran = () => {
         <div className="container mx-auto px-4 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Link to="/" className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
                 <GraduationCap className="w-6 h-6 text-primary-foreground" />
               </div>
               <span className="font-bold text-lg text-foreground">SPMB</span>
@@ -543,9 +803,18 @@ const Pendaftaran = () => {
                   Tersimpan: {new Date(registration.lastSavedAt).toLocaleTimeString("id-ID")}
                 </span>
               )}
-              <Button variant="ghost" size="sm" onClick={handleSaveDraft} className="gap-2">
-                <Save className="w-4 h-4" /> Simpan Draft
-              </Button>
+              {!isReadOnly && (
+                <Button variant="ghost" size="sm" onClick={handleSaveDraft} className="gap-2">
+                  <Save className="w-4 h-4" /> Simpan Draft
+                </Button>
+              )}
+              {isReadOnly && (
+                <Link to="/siswa/dashboard">
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <ArrowLeft className="w-4 h-4" /> Kembali ke Dashboard
+                  </Button>
+                </Link>
+              )}
               <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2">
                 <LogOut className="w-4 h-4" /> Keluar
               </Button>
@@ -555,6 +824,21 @@ const Pendaftaran = () => {
       </header>
 
       <div className="container mx-auto px-4 lg:px-8 py-8">
+        {/* Status Banner for Read-Only */}
+        {isReadOnly && (
+          <div className="mb-6 bg-info/10 border border-info/30 rounded-2xl p-4 flex items-center gap-4">
+            <div className="w-10 h-10 rounded-full bg-info/20 flex items-center justify-center">
+              <Eye className="w-5 h-5 text-info" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">Mode Lihat Data</h3>
+              <p className="text-sm text-muted-foreground">
+                Pendaftaran Anda sudah dikirim. Data tidak dapat diubah lagi.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Stepper */}
         <div className="mb-12">
           <div className="flex items-center justify-between max-w-3xl mx-auto">
@@ -562,14 +846,13 @@ const Pendaftaran = () => {
               <div key={step.id} className="flex items-center">
                 <div className="flex flex-col items-center">
                   <button
-                    onClick={() => step.status !== "pending" && setCurrentStep(step.id)}
-                    disabled={step.status === "pending"}
+                    onClick={() => setCurrentStep(step.id)}
                     className={`stepper-circle ${
                       step.status === "active"
                         ? "stepper-circle-active"
                         : step.status === "completed"
                         ? "stepper-circle-completed cursor-pointer"
-                        : "stepper-circle-pending cursor-not-allowed"
+                        : "stepper-circle-pending cursor-pointer"
                     }`}
                   >
                     {step.status === "completed" ? (
@@ -580,7 +863,7 @@ const Pendaftaran = () => {
                   </button>
                   <span
                     className={`text-xs mt-2 font-medium hidden sm:block ${
-                      step.status === "active" ? "text-primary" : "text-muted-foreground"
+                      step.status === "active" ? "text-accent" : "text-muted-foreground"
                     }`}
                   >
                     {step.title}
@@ -589,7 +872,7 @@ const Pendaftaran = () => {
                 {index < steps.length - 1 && (
                   <div
                     className={`w-12 sm:w-24 h-1 mx-2 rounded-full ${
-                      step.status === "completed" ? "bg-success" : "bg-border"
+                      step.status === "completed" ? "bg-accent" : "bg-border"
                     }`}
                   />
                 )}
@@ -615,13 +898,19 @@ const Pendaftaran = () => {
               </Button>
 
               {currentStep < 5 ? (
-                <Button onClick={nextStep} className="bg-gradient-primary hover:opacity-90 gap-2">
+                <Button onClick={nextStep} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
                   Selanjutnya <ArrowRight className="w-4 h-4" />
                 </Button>
-              ) : (
-                <Button onClick={handleSubmit} className="bg-success hover:bg-success/90 gap-2">
+              ) : !isReadOnly ? (
+                <Button onClick={handleSubmit} className="bg-accent hover:bg-accent/90 text-accent-foreground gap-2">
                   <CheckCircle className="w-4 h-4" /> Kirim Pendaftaran
                 </Button>
+              ) : (
+                <Link to="/siswa/dashboard">
+                  <Button className="bg-primary hover:bg-primary/90 gap-2">
+                    Kembali ke Dashboard <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
               )}
             </div>
           </div>
