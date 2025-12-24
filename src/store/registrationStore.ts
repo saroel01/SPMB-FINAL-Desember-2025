@@ -276,21 +276,28 @@ export const useRegistrationStore = create<RegistrationStore>()(
 
       // Update nilai per semester
       updateNilaiSemester: (semester, nilai) =>
-        set((state) => ({
-          registration: {
-            ...state.registration,
-            [`nilai_semester_${semester}`]: {
-              ...state.registration[`nilai_semester_${semester}` as keyof RegistrationData] as NilaiSemester,
-              ...nilai,
+        set((state) => {
+          const currentSemester = state.registration[`nilai_semester_${semester}` as keyof RegistrationData] as NilaiSemester | undefined;
+          return {
+            registration: {
+              ...state.registration,
+              [`nilai_semester_${semester}`]: {
+                ...(currentSemester || emptyNilaiSemester),
+                ...nilai,
+              },
+              lastSavedAt: new Date().toISOString(),
             },
-            lastSavedAt: new Date().toISOString(),
-          },
-        })),
+          };
+        }),
 
       // Calculate rata-rata
       getRataRata: () => {
         const reg = get().registration;
-        const semesters = [reg.nilai_semester_3, reg.nilai_semester_4, reg.nilai_semester_5];
+        const semesters = [
+          reg.nilai_semester_3 || emptyNilaiSemester, 
+          reg.nilai_semester_4 || emptyNilaiSemester, 
+          reg.nilai_semester_5 || emptyNilaiSemester
+        ];
         const mapels = ['mtk', 'ipa', 'ips', 'bind', 'bing'] as const;
         
         const perMapel: Record<string, number> = {};
@@ -301,10 +308,12 @@ export const useRegistrationStore = create<RegistrationStore>()(
           let sum = 0;
           let count = 0;
           semesters.forEach(sem => {
-            const val = parseFloat(sem[mapel]);
-            if (!isNaN(val) && val > 0) {
-              sum += val;
-              count++;
+            if (sem && sem[mapel]) {
+              const val = parseFloat(sem[mapel]);
+              if (!isNaN(val) && val > 0) {
+                sum += val;
+                count++;
+              }
             }
           });
           if (count > 0) {
@@ -327,7 +336,7 @@ export const useRegistrationStore = create<RegistrationStore>()(
         set((state) => ({
           registration: {
             ...state.registration,
-            prestasi: [...state.registration.prestasi, prestasi],
+            prestasi: [...(state.registration.prestasi || []), prestasi],
             lastSavedAt: new Date().toISOString(),
           },
         })),
@@ -335,7 +344,7 @@ export const useRegistrationStore = create<RegistrationStore>()(
         set((state) => ({
           registration: {
             ...state.registration,
-            prestasi: state.registration.prestasi.map((p) =>
+            prestasi: (state.registration.prestasi || []).map((p) =>
               p.id === id ? { ...p, ...updatedPrestasi } : p
             ),
             lastSavedAt: new Date().toISOString(),
@@ -345,13 +354,30 @@ export const useRegistrationStore = create<RegistrationStore>()(
         set((state) => ({
           registration: {
             ...state.registration,
-            prestasi: state.registration.prestasi.filter((p) => p.id !== id),
+            prestasi: (state.registration.prestasi || []).filter((p) => p.id !== id),
             lastSavedAt: new Date().toISOString(),
           },
         })),
     }),
     {
       name: "spmb-storage",
+      // Merge persisted state with defaults to handle migrations
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as { auth?: AuthState; registration?: Partial<RegistrationData> };
+        return {
+          ...currentState,
+          auth: persisted?.auth || currentState.auth,
+          registration: {
+            ...initialRegistration,
+            ...(persisted?.registration || {}),
+            // Ensure arrays and objects have defaults
+            prestasi: persisted?.registration?.prestasi || [],
+            nilai_semester_3: persisted?.registration?.nilai_semester_3 || { ...emptyNilaiSemester },
+            nilai_semester_4: persisted?.registration?.nilai_semester_4 || { ...emptyNilaiSemester },
+            nilai_semester_5: persisted?.registration?.nilai_semester_5 || { ...emptyNilaiSemester },
+          },
+        };
+      },
     }
   )
 );

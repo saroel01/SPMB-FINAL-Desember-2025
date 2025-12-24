@@ -551,14 +551,14 @@ const Pendaftaran = () => {
                   Data Prestasi
                 </h3>
                 <span className="text-sm text-muted-foreground">
-                  {registration.prestasi.length} prestasi tercatat
+                  {(registration.prestasi || []).length} prestasi tercatat
                 </span>
               </div>
 
               {/* Existing Prestasi List */}
-              {registration.prestasi.length > 0 && (
+              {(registration.prestasi || []).length > 0 && (
                 <div className="space-y-3">
-                  {registration.prestasi.map((p) => (
+                  {(registration.prestasi || []).map((p) => (
                     <div
                       key={p.id}
                       className="bg-accent/5 border border-accent/20 rounded-xl p-4 flex items-center justify-between gap-4"
@@ -790,13 +790,13 @@ const Pendaftaran = () => {
                 </div>
               </div>
 
-              {registration.prestasi.length > 0 && (
+              {(registration.prestasi || []).length > 0 && (
                 <div className="bg-card rounded-2xl border border-border p-6">
                   <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                    <Award className="w-5 h-5 text-accent" /> Prestasi ({registration.prestasi.length})
+                    <Award className="w-5 h-5 text-accent" /> Prestasi ({(registration.prestasi || []).length})
                   </h3>
                   <div className="space-y-2">
-                    {registration.prestasi.map((p) => (
+                    {(registration.prestasi || []).map((p) => (
                       <div key={p.id} className="flex items-center justify-between text-sm py-2 border-b border-border last:border-0">
                         <span className="font-medium">{p.nama_prestasi}</span>
                         <span className="text-muted-foreground">{getTingkatLabel(p.tingkat)} • {p.tahun}</span>
