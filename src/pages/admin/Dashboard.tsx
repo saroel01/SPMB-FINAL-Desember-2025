@@ -3,21 +3,13 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   GraduationCap,
-  LogOut,
   Users,
   CheckCircle,
   Clock,
-  XCircle,
-  TrendingUp,
-  FileText,
   Award,
-  LayoutDashboard,
-  ClipboardCheck,
-  Settings,
   Search,
-  Filter,
-  MoreVertical,
   Eye,
+  Filter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { mockStudents, mockDashboardStats, mockAdmin } from "@/mocks/data";
+import AdminSidebar from "@/components/admin/AdminSidebar";
 import {
   AreaChart,
   Area,
@@ -44,7 +37,6 @@ import {
 
 const AdminDashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const [activeNav, setActiveNav] = useState("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -109,69 +101,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
-      <aside className="hidden lg:flex w-64 bg-primary flex-col fixed h-full z-40">
-        <div className="p-6">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
-              <GraduationCap className="w-6 h-6 text-accent" />
-            </div>
-            <div>
-              <span className="font-bold text-lg text-primary-foreground">SPMB</span>
-              <span className="text-xs block text-primary-foreground/60">Admin Panel</span>
-            </div>
-          </Link>
-        </div>
-
-        <nav className="flex-1 px-4">
-          <ul className="space-y-2">
-            {[
-              { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-              { id: "verifikasi", label: "Verifikasi", icon: ClipboardCheck },
-              { id: "pendaftar", label: "Data Pendaftar", icon: Users },
-              { id: "laporan", label: "Laporan", icon: FileText },
-              { id: "settings", label: "Pengaturan", icon: Settings },
-            ].map((item) => (
-              <li key={item.id}>
-                <button
-                  onClick={() => setActiveNav(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                    activeNav === item.id
-                      ? "bg-accent text-accent-foreground"
-                      : "text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"
-                  }`}
-                >
-                  <item.icon className="w-5 h-5" />
-                  <span className="font-medium">{item.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="p-4 border-t border-primary-foreground/10">
-          <div className="flex items-center gap-3 p-3">
-            <div className="w-10 h-10 rounded-full bg-accent/20 overflow-hidden">
-              {admin.avatar_url ? (
-                <img src={admin.avatar_url} alt={admin.nama} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-accent font-medium">
-                  {admin.nama.charAt(0)}
-                </div>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-primary-foreground truncate">{admin.nama}</p>
-              <p className="text-xs text-primary-foreground/60 capitalize">{admin.role}</p>
-            </div>
-            <Link to="/login">
-              <Button variant="ghost" size="icon" className="text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10">
-                <LogOut className="w-4 h-4" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </aside>
+      <AdminSidebar activeNav="dashboard" />
 
       {/* Main Content */}
       <main className="flex-1 lg:ml-64">

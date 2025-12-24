@@ -14,6 +14,8 @@ export interface Student {
   email: string;
   asal_sekolah: string;
   foto_url?: string;
+  jalur_pendaftaran: "prestasi" | "reguler";
+  tanggal_daftar: string;
   status: "draft" | "submitted" | "verified" | "lolos" | "tes" | "ditolak";
   created_at: string;
   updated_at: string;
@@ -88,6 +90,8 @@ export const mockStudents: Student[] = [
     email: "ahmad.rizky@email.com",
     asal_sekolah: "SMP Negeri 1 Jakarta",
     foto_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&h=200&fit=crop",
+    jalur_pendaftaran: "prestasi",
+    tanggal_daftar: "2025-01-10",
     status: "verified",
     created_at: "2025-01-10T08:00:00Z",
     updated_at: "2025-01-12T10:30:00Z",
@@ -105,6 +109,8 @@ export const mockStudents: Student[] = [
     email: "siti.nurhaliza@email.com",
     asal_sekolah: "SMP Negeri 3 Bandung",
     foto_url: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=200&fit=crop",
+    jalur_pendaftaran: "prestasi",
+    tanggal_daftar: "2025-01-11",
     status: "submitted",
     created_at: "2025-01-11T09:00:00Z",
     updated_at: "2025-01-11T09:00:00Z",
@@ -121,6 +127,8 @@ export const mockStudents: Student[] = [
     no_hp_murid: "+6281234567892",
     email: "budi.santoso@email.com",
     asal_sekolah: "SMP Negeri 5 Surabaya",
+    jalur_pendaftaran: "prestasi",
+    tanggal_daftar: "2025-01-08",
     status: "lolos",
     created_at: "2025-01-08T07:00:00Z",
     updated_at: "2025-01-15T14:00:00Z",
@@ -137,6 +145,8 @@ export const mockStudents: Student[] = [
     no_hp_murid: "+6281234567893",
     email: "dewi.lestari@email.com",
     asal_sekolah: "SMP Negeri 2 Yogyakarta",
+    jalur_pendaftaran: "reguler",
+    tanggal_daftar: "2025-01-09",
     status: "tes",
     created_at: "2025-01-09T10:00:00Z",
     updated_at: "2025-01-14T16:00:00Z",
@@ -153,6 +163,8 @@ export const mockStudents: Student[] = [
     no_hp_murid: "+6281234567894",
     email: "farhan.maulana@email.com",
     asal_sekolah: "SMP Negeri 4 Semarang",
+    jalur_pendaftaran: "reguler",
+    tanggal_daftar: "2025-01-12",
     status: "draft",
     created_at: "2025-01-12T11:00:00Z",
     updated_at: "2025-01-12T11:00:00Z",
