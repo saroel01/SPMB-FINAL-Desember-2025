@@ -5,7 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
+import Daftar from "./pages/Daftar";
+import SiswaDashboard from "./pages/siswa/Dashboard";
 import AdminLogin from "./pages/admin/AdminLogin";
+import AdminDashboard from "./pages/admin/Dashboard";
+import VerifikasiCockpit from "./pages/admin/Verifikasi";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -19,7 +23,11 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/daftar" element={<Daftar />} />
+          <Route path="/siswa/dashboard" element={<SiswaDashboard />} />
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/verifikasi" element={<VerifikasiCockpit />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </TooltipProvider>
