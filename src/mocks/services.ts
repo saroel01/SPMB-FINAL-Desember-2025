@@ -56,6 +56,8 @@ export const studentService = {
       email: data.email || "",
       asal_sekolah: data.asal_sekolah || "",
       foto_url: data.foto_url,
+      jalur_pendaftaran: data.jalur_pendaftaran || "prestasi",
+      tanggal_daftar: new Date().toISOString().split("T")[0],
       status: "draft",
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
