@@ -105,7 +105,6 @@ export interface RegistrationData {
   dokumen_ijazah: boolean;
   dokumen_akta: boolean;
   dokumen_kk: boolean;
-  dokumen_rapor: boolean;
 
   // Status
   status: "draft" | "submitted" | "verified" | "lolos" | "tes" | "ditolak";
@@ -232,7 +231,6 @@ const initialRegistration: RegistrationData = {
   dokumen_ijazah: false,
   dokumen_akta: false,
   dokumen_kk: false,
-  dokumen_rapor: false,
   status: "draft",
 };
 
