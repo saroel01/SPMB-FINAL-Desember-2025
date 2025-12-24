@@ -58,9 +58,9 @@ const AdminDashboard = () => {
 
   const statCards = [
     { label: "Total Pendaftar", value: stats.total_pendaftar, icon: Users, color: "bg-primary", trend: "+12%" },
-    { label: "Terverifikasi", value: stats.terverifikasi, icon: CheckCircle, color: "bg-success", trend: "+8%" },
+    { label: "Terverifikasi", value: stats.terverifikasi, icon: CheckCircle, color: "bg-accent", trend: "+8%" },
     { label: "Menunggu", value: stats.menunggu_verifikasi, icon: Clock, color: "bg-warning", trend: "-3%" },
-    { label: "Lolos Prestasi", value: stats.lolos_prestasi, icon: Award, color: "bg-accent", trend: "+15%" },
+    { label: "Lolos Prestasi", value: stats.lolos_prestasi, icon: Award, color: "bg-success", trend: "+15%" },
   ];
 
   const pieData = [
@@ -98,7 +98,7 @@ const AdminDashboard = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-primary mx-auto flex items-center justify-center mb-4 animate-pulse">
+          <div className="w-16 h-16 rounded-full bg-primary mx-auto flex items-center justify-center mb-4 animate-pulse">
             <GraduationCap className="w-8 h-8 text-primary-foreground" />
           </div>
           <p className="text-muted-foreground">Memuat dashboard...</p>
@@ -110,15 +110,15 @@ const AdminDashboard = () => {
   return (
     <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
-      <aside className="hidden lg:flex w-64 bg-sidebar flex-col fixed h-full z-40">
+      <aside className="hidden lg:flex w-64 bg-primary flex-col fixed h-full z-40">
         <div className="p-6">
           <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
-              <GraduationCap className="w-6 h-6 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
+              <GraduationCap className="w-6 h-6 text-accent" />
             </div>
             <div>
-              <span className="font-bold text-lg text-sidebar-foreground">SPMB</span>
-              <span className="text-xs block text-sidebar-foreground/70">Admin Panel</span>
+              <span className="font-bold text-lg text-primary-foreground">SPMB</span>
+              <span className="text-xs block text-primary-foreground/60">Admin Panel</span>
             </div>
           </Link>
         </div>
@@ -137,8 +137,8 @@ const AdminDashboard = () => {
                   onClick={() => setActiveNav(item.id)}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                     activeNav === item.id
-                      ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"
                   }`}
                 >
                   <item.icon className="w-5 h-5" />
@@ -149,23 +149,23 @@ const AdminDashboard = () => {
           </ul>
         </nav>
 
-        <div className="p-4 border-t border-sidebar-border">
+        <div className="p-4 border-t border-primary-foreground/10">
           <div className="flex items-center gap-3 p-3">
-            <div className="w-10 h-10 rounded-full bg-sidebar-accent overflow-hidden">
+            <div className="w-10 h-10 rounded-full bg-accent/20 overflow-hidden">
               {admin.avatar_url ? (
                 <img src={admin.avatar_url} alt={admin.nama} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-sidebar-foreground">
+                <div className="w-full h-full flex items-center justify-center text-accent font-medium">
                   {admin.nama.charAt(0)}
                 </div>
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-sidebar-foreground truncate">{admin.nama}</p>
-              <p className="text-xs text-sidebar-foreground/60 capitalize">{admin.role}</p>
+              <p className="text-sm font-medium text-primary-foreground truncate">{admin.nama}</p>
+              <p className="text-xs text-primary-foreground/60 capitalize">{admin.role}</p>
             </div>
             <Link to="/login">
-              <Button variant="ghost" size="icon" className="text-sidebar-foreground/60 hover:text-sidebar-foreground">
+              <Button variant="ghost" size="icon" className="text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10">
                 <LogOut className="w-4 h-4" />
               </Button>
             </Link>
@@ -211,9 +211,9 @@ const AdminDashboard = () => {
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className={`w-12 h-12 rounded-xl ${stat.color} flex items-center justify-center`}>
-                    <stat.icon className="w-6 h-6 text-white" />
+                    <stat.icon className="w-6 h-6 text-primary-foreground" />
                   </div>
-                  <span className={`text-sm font-medium ${stat.trend.startsWith("+") ? "text-success" : "text-destructive"}`}>
+                  <span className={`text-sm font-medium ${stat.trend.startsWith("+") ? "text-accent" : "text-destructive"}`}>
                     {stat.trend}
                   </span>
                 </div>
@@ -250,8 +250,8 @@ const AdminDashboard = () => {
                   <AreaChart data={stats.trend_harian}>
                     <defs>
                       <linearGradient id="colorJumlah" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                        <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -272,7 +272,7 @@ const AdminDashboard = () => {
                     <Area
                       type="monotone"
                       dataKey="jumlah"
-                      stroke="hsl(var(--primary))"
+                      stroke="hsl(var(--accent))"
                       fillOpacity={1}
                       fill="url(#colorJumlah)"
                       strokeWidth={2}

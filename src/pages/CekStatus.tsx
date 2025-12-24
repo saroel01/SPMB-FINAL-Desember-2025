@@ -97,7 +97,7 @@ const CekStatus = () => {
         <div className="container mx-auto px-4 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Link to="/" className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
                 <GraduationCap className="w-6 h-6 text-primary-foreground" />
               </div>
               <span className="font-bold text-lg text-foreground">SPMB</span>
@@ -116,7 +116,7 @@ const CekStatus = () => {
             animate={{ opacity: 1, y: 0 }}
             className="text-center mb-8"
           >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-primary mx-auto flex items-center justify-center mb-4">
+            <div className="w-16 h-16 rounded-full bg-primary mx-auto flex items-center justify-center mb-4">
               <Search className="w-8 h-8 text-primary-foreground" />
             </div>
             <h1 className="text-2xl font-bold text-foreground mb-2">Cek Status Pendaftaran</h1>
@@ -140,7 +140,7 @@ const CekStatus = () => {
                   placeholder="Masukkan 10 digit NISN"
                   value={nisn}
                   onChange={(e) => setNisn(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  className="h-12"
+                  className="h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
               </div>
@@ -152,19 +152,19 @@ const CekStatus = () => {
                   type="date"
                   value={tanggalLahir}
                   onChange={(e) => setTanggalLahir(e.target.value)}
-                  className="h-12"
+                  className="h-12 border-border focus:border-accent focus:ring-accent/20"
                   required
                 />
               </div>
 
               <Button
                 type="submit"
-                className="w-full h-12 bg-gradient-primary hover:opacity-90 gap-2"
+                className="w-full h-12 bg-accent text-accent-foreground hover:bg-accent/90 gap-2 rounded-xl"
                 disabled={isLoading}
               >
                 {isLoading ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                    <div className="w-5 h-5 border-2 border-accent-foreground/30 border-t-accent-foreground rounded-full animate-spin" />
                     Mencari...
                   </>
                 ) : (
@@ -227,12 +227,12 @@ const CekStatus = () => {
               <div className="p-6 bg-secondary/30">
                 <div className="flex flex-col sm:flex-row gap-3">
                   {(result.status === "lolos" || result.status === "tes") && (
-                    <Button className="flex-1 bg-gradient-primary hover:opacity-90">
+                    <Button className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90 rounded-xl">
                       Cetak Kartu Peserta
                     </Button>
                   )}
                   <Link to="/login" className="flex-1">
-                    <Button variant="outline" className="w-full">
+                    <Button variant="outline" className="w-full border-border hover:bg-secondary rounded-xl">
                       Login untuk Detail
                     </Button>
                   </Link>
@@ -254,7 +254,7 @@ const CekStatus = () => {
                 Pastikan NISN dan tanggal lahir yang dimasukkan sudah benar. Jika belum mendaftar, silakan daftar terlebih dahulu.
               </p>
               <Link to="/daftar">
-                <Button className="bg-gradient-primary hover:opacity-90">
+                <Button className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-xl">
                   Daftar Sekarang
                 </Button>
               </Link>
@@ -263,7 +263,7 @@ const CekStatus = () => {
 
           {/* Demo hint */}
           <p className="text-xs text-center text-muted-foreground mt-6">
-            Demo: NISN <code className="bg-secondary px-1 rounded">0012345678</code>, Tanggal Lahir <code className="bg-secondary px-1 rounded">2010-05-15</code>
+            Demo: NISN <code className="bg-secondary px-1.5 py-0.5 rounded text-foreground">0012345678</code>, Tanggal Lahir <code className="bg-secondary px-1.5 py-0.5 rounded text-foreground">2010-05-15</code>
           </p>
         </div>
       </div>
