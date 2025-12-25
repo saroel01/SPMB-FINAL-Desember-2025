@@ -451,7 +451,7 @@ const VerifikasiCockpit = () => {
                   <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                     <Award className="w-5 h-5 text-primary" /> Prestasi ({studentAchievements.length})
                   </h3>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {studentAchievements.map((ach: any, idx: number) => (
                       <div key={ach.id || idx} className="p-4 bg-gradient-to-r from-primary/5 to-accent/5 rounded-xl border border-primary/10">
                         <p className="font-semibold text-foreground">{ach.nama_prestasi}</p>
@@ -463,10 +463,43 @@ const VerifikasiCockpit = () => {
                         {ach.penyelenggara && (
                           <p className="text-sm text-muted-foreground">{ach.penyelenggara}</p>
                         )}
+                        
+                        {/* Sertifikat Preview */}
                         {ach.sertifikat_url && (
-                          <span className="inline-flex items-center gap-1 text-xs text-accent mt-1">
-                            <FileText className="w-3 h-3" /> Sertifikat tersedia
-                          </span>
+                          <div className="mt-3 pt-3 border-t border-primary/10">
+                            <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1">
+                              <FileText className="w-3 h-3" /> Sertifikat Prestasi:
+                            </p>
+                            {ach.sertifikat_url.startsWith("data:image") ? (
+                              <img 
+                                src={ach.sertifikat_url} 
+                                alt={`Sertifikat ${ach.nama_prestasi}`}
+                                className="max-w-full max-h-48 rounded-lg border border-border object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                                onClick={() => window.open(ach.sertifikat_url, "_blank")}
+                              />
+                            ) : ach.sertifikat_url.startsWith("data:application/pdf") ? (
+                              <div className="flex items-center gap-2">
+                                <div className="p-2 bg-accent/10 rounded-lg">
+                                  <FileText className="w-6 h-6 text-accent" />
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium text-foreground">Dokumen PDF</p>
+                                  <a 
+                                    href={ach.sertifikat_url} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="text-xs text-accent hover:underline"
+                                  >
+                                    Lihat Dokumen
+                                  </a>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs text-accent">
+                                <FileText className="w-3 h-3" /> Sertifikat tersedia
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
                     ))}

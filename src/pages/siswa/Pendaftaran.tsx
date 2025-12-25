@@ -746,14 +746,18 @@ const Pendaftaran = () => {
             <div className="space-y-4">
               <h3 className="font-semibold text-lg text-foreground flex items-center gap-2">
                 <FileText className="w-5 h-5 text-primary" />
-                Upload Dokumen Wajib
+                Upload Dokumen Pendukung
               </h3>
+              
+              <p className="text-sm text-muted-foreground bg-info/10 border border-info/20 rounded-xl p-3">
+                Semua dokumen bersifat opsional. Upload dokumen yang tersedia untuk memperkuat pendaftaran Anda.
+              </p>
               
               <div className="grid md:grid-cols-3 gap-5">
                 {[
-                  { id: "dokumen_ijazah", label: "Ijazah / SKL", required: true },
-                  { id: "dokumen_akta", label: "Akta Kelahiran", required: true },
-                  { id: "dokumen_kk", label: "Kartu Keluarga", required: true },
+                  { id: "dokumen_ijazah", label: "Ijazah / SKL" },
+                  { id: "dokumen_akta", label: "Akta Kelahiran" },
+                  { id: "dokumen_kk", label: "Kartu Keluarga" },
                 ].map((doc) => {
                   const isUploaded = registration[doc.id as keyof typeof registration] as boolean;
                   return (
@@ -785,10 +789,10 @@ const Pendaftaran = () => {
                           )}
                         </div>
                         <p className="font-medium text-foreground mb-1">
-                          {doc.label} {doc.required && <span className="text-destructive">*</span>}
+                          {doc.label}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {isUploaded ? "Berhasil diupload" : "Klik untuk upload"}
+                          {isUploaded ? "Berhasil diupload" : "Opsional"}
                         </p>
                       </label>
                     </div>
