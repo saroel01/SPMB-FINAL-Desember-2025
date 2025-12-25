@@ -3,7 +3,47 @@ import { RegistrationData } from "@/store/registrationStore";
 
 const emptyNilaiSemester = { mtk: "", ipa: "", ips: "", bind: "", bing: "" };
 
-export const generateKartuPeserta = (data: RegistrationData, noPendaftaran: string) => {
+// Simple QR-like verification code display
+const addVerificationCode = (
+  doc: jsPDF,
+  code: string,
+  x: number,
+  y: number,
+  size: number = 25
+) => {
+  // Draw a bordered box with verification code
+  doc.setDrawColor(30, 70, 60);
+  doc.setLineWidth(0.5);
+  doc.rect(x, y, size, size, "D");
+  
+  // Add diagonal pattern for visual distinction
+  doc.setDrawColor(30, 70, 60);
+  doc.setLineWidth(0.2);
+  for (let i = 0; i < size; i += 4) {
+    doc.line(x + i, y, x, y + i);
+    doc.line(x + size, y + i, x + size - i, y + size);
+  }
+  
+  // Center code text
+  doc.setFillColor(255, 255, 255);
+  doc.rect(x + 2, y + size / 2 - 4, size - 4, 8, "F");
+  doc.setFontSize(6);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(30, 70, 60);
+  doc.text(code, x + size / 2, y + size / 2 + 1, { align: "center" });
+  
+  // Label
+  doc.setFontSize(5);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(107, 114, 128);
+  doc.text("KODE VERIFIKASI", x + size / 2, y + size + 3, { align: "center" });
+};
+
+export const generateKartuPeserta = (
+  data: RegistrationData,
+  noPendaftaran: string,
+  verificationCode: string = "XXXXXXXX"
+) => {
   const doc = new jsPDF({
     orientation: "landscape",
     unit: "mm",
@@ -64,13 +104,8 @@ export const generateKartuPeserta = (data: RegistrationData, noPendaftaran: stri
   addInfo("Asal Sekolah", data.asal_sekolah || "-");
   addInfo("Jalur", "PRESTASI");
 
-  // QR Code placeholder
-  doc.setFillColor(229, 231, 235);
-  doc.rect(165, 45, 30, 30, "F");
-  doc.setTextColor(156, 163, 175);
-  doc.setFontSize(7);
-  doc.setFont("helvetica", "normal");
-  doc.text("QR CODE", 180, 62, { align: "center" });
+  // Verification Code (instead of QR placeholder)
+  addVerificationCode(doc, verificationCode, 165, 45, 30);
 
   // Footer
   doc.setFontSize(7);
@@ -80,7 +115,11 @@ export const generateKartuPeserta = (data: RegistrationData, noPendaftaran: stri
   return doc;
 };
 
-export const generateKartuTes = (data: RegistrationData, noPendaftaran: string) => {
+export const generateKartuTes = (
+  data: RegistrationData,
+  noPendaftaran: string,
+  verificationCode: string = "XXXXXXXX"
+) => {
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -217,17 +256,25 @@ export const generateKartuTes = (data: RegistrationData, noPendaftaran: string) 
   doc.text("- Peserta wajib hadir 30 menit sebelum tes dimulai", 20, y + 10);
   doc.text("- Membawa alat tulis (pensil 2B, penghapus, dan bolpoin)", 20, y + 15);
 
+  // Add verification code
+  addVerificationCode(doc, verificationCode, pageWidth - 45, 75, 25);
+
   // Footer
   y = 270;
   doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
   doc.text("Dokumen ini dicetak otomatis dari sistem SPMB", pageWidth / 2, y, { align: "center" });
-  doc.text(`Dicetak pada: ${new Date().toLocaleString("id-ID")}`, pageWidth / 2, y + 5, { align: "center" });
+  doc.text(`Kode Verifikasi: ${verificationCode}`, pageWidth / 2, y + 5, { align: "center" });
+  doc.text(`Dicetak pada: ${new Date().toLocaleString("id-ID")}`, pageWidth / 2, y + 10, { align: "center" });
 
   return doc;
 };
 
-export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: string) => {
+export const generateBuktiPendaftaran = (
+  data: RegistrationData,
+  noPendaftaran: string,
+  verificationCode: string = "XXXXXXXX"
+) => {
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -518,13 +565,17 @@ export const generateBuktiPendaftaran = (data: RegistrationData, noPendaftaran: 
   doc.text("Nama: ..............................", 35 + sigWidth * 2, y + 38);
   doc.text("Tanggal: ............................", 35 + sigWidth * 2, y + 43);
 
+  // Add verification code to page 2
+  addVerificationCode(doc, verificationCode, pageWidth - 35, 20, 20);
+
   // Footer
   y = 270;
   doc.setFontSize(7);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(107, 114, 128);
   doc.text("Dokumen ini dicetak secara otomatis dari sistem SPMB.", pageWidth / 2, y, { align: "center" });
-  doc.text(`Dicetak pada: ${new Date().toLocaleString("id-ID")}`, pageWidth / 2, y + 4, { align: "center" });
+  doc.text(`Kode Verifikasi: ${verificationCode} | Cek keaslian di spmb.sch.id/verifikasi`, pageWidth / 2, y + 4, { align: "center" });
+  doc.text(`Dicetak pada: ${new Date().toLocaleString("id-ID")}`, pageWidth / 2, y + 8, { align: "center" });
 
   return doc;
 };
