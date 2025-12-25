@@ -53,6 +53,10 @@ interface VerificationStudent {
   nilai_semester_3?: any;
   nilai_semester_4?: any;
   nilai_semester_5?: any;
+  // Dokumen pendukung
+  dokumen_ijazah?: string | null;
+  dokumen_akta?: string | null;
+  dokumen_kk?: string | null;
 }
 
 const VerifikasiCockpit = () => {
@@ -91,6 +95,9 @@ const VerifikasiCockpit = () => {
         nilai_semester_3: r.data.nilai_semester_3,
         nilai_semester_4: r.data.nilai_semester_4,
         nilai_semester_5: r.data.nilai_semester_5,
+        dokumen_ijazah: r.data.dokumen_ijazah,
+        dokumen_akta: r.data.dokumen_akta,
+        dokumen_kk: r.data.dokumen_kk,
       }));
 
     // Mock students that need verification
@@ -168,67 +175,80 @@ const VerifikasiCockpit = () => {
     }
   };
 
-  // Function to download all certificates as ZIP
-  const handleDownloadCertificates = async () => {
+  // Function to download all documents as ZIP
+  const handleDownloadAllDocuments = async () => {
     if (!currentStudent) return;
-    
-    // Collect all certificates with sertifikat_url
-    const certificatesWithUrl = studentAchievements.filter((ach: any) => ach.sertifikat_url);
-    
-    if (certificatesWithUrl.length === 0) {
-      toast({
-        title: "Tidak ada sertifikat",
-        description: "Siswa ini belum mengupload sertifikat prestasi.",
-        variant: "destructive",
-      });
-      return;
-    }
     
     setIsDownloading(true);
     
     try {
       const zip = new JSZip();
+      let fileCount = 0;
       
-      // Add each certificate to the ZIP
-      for (let i = 0; i < certificatesWithUrl.length; i++) {
-        const cert = certificatesWithUrl[i];
-        const dataUrl = cert.sertifikat_url;
-        
-        // Extract base64 data and file type
+      // Helper function to add file to ZIP
+      const addFileToZip = (dataUrl: string, filename: string) => {
         const matches = dataUrl.match(/^data:(.+);base64,(.+)$/);
         if (matches) {
           const mimeType = matches[1];
           const base64Data = matches[2];
           
-          // Determine file extension
           let extension = "file";
           if (mimeType.includes("pdf")) extension = "pdf";
           else if (mimeType.includes("jpeg") || mimeType.includes("jpg")) extension = "jpg";
           else if (mimeType.includes("png")) extension = "png";
           
-          // Create safe filename from prestasi name
-          const safeName = cert.nama_prestasi
-            .replace(/[^a-zA-Z0-9\s]/g, "")
-            .replace(/\s+/g, "_")
-            .substring(0, 50);
-          
-          const filename = `Sertifikat_${i + 1}_${safeName}.${extension}`;
-          
-          // Convert base64 to binary
           const binaryString = atob(base64Data);
           const bytes = new Uint8Array(binaryString.length);
           for (let j = 0; j < binaryString.length; j++) {
             bytes[j] = binaryString.charCodeAt(j);
           }
           
-          zip.file(filename, bytes);
+          zip.file(`${filename}.${extension}`, bytes);
+          fileCount++;
         }
+      };
+      
+      // 1. Add foto if available
+      if (currentStudent.foto_url) {
+        addFileToZip(currentStudent.foto_url, "01_Foto_Siswa");
+      }
+      
+      // 2. Add dokumen pendukung (Ijazah, Akta, KK)
+      if (currentStudent.dokumen_ijazah) {
+        addFileToZip(currentStudent.dokumen_ijazah, "02_Ijazah_SKL");
+      }
+      if (currentStudent.dokumen_akta) {
+        addFileToZip(currentStudent.dokumen_akta, "03_Akta_Kelahiran");
+      }
+      if (currentStudent.dokumen_kk) {
+        addFileToZip(currentStudent.dokumen_kk, "04_Kartu_Keluarga");
+      }
+      
+      // 3. Add sertifikat prestasi
+      const certificatesWithUrl = studentAchievements.filter((ach: any) => ach.sertifikat_url);
+      for (let i = 0; i < certificatesWithUrl.length; i++) {
+        const cert = certificatesWithUrl[i];
+        const safeName = cert.nama_prestasi
+          .replace(/[^a-zA-Z0-9\s]/g, "")
+          .replace(/\s+/g, "_")
+          .substring(0, 40);
+        addFileToZip(cert.sertifikat_url, `05_Sertifikat_${i + 1}_${safeName}`);
+      }
+      
+      if (fileCount === 0) {
+        toast({
+          title: "Tidak ada dokumen",
+          description: "Siswa ini belum mengupload dokumen apapun.",
+          variant: "destructive",
+        });
+        setIsDownloading(false);
+        return;
       }
       
       // Generate ZIP file
       const content = await zip.generateAsync({ type: "blob" });
       
-      // Create download link
+      // Create download link with nama_nopendaftaran format
       const safeName = currentStudent.nama_lengkap
         .replace(/[^a-zA-Z0-9\s]/g, "")
         .replace(/\s+/g, "_");
@@ -248,7 +268,7 @@ const VerifikasiCockpit = () => {
       
       toast({
         title: "Download Berhasil",
-        description: `${certificatesWithUrl.length} sertifikat berhasil didownload.`,
+        description: `${fileCount} dokumen berhasil didownload.`,
       });
     } catch (error) {
       console.error("Error creating ZIP:", error);
@@ -261,6 +281,15 @@ const VerifikasiCockpit = () => {
       setIsDownloading(false);
     }
   };
+  
+  // Check if there are any documents to download
+  const hasDocuments = currentStudent && (
+    currentStudent.foto_url ||
+    currentStudent.dokumen_ijazah ||
+    currentStudent.dokumen_akta ||
+    currentStudent.dokumen_kk ||
+    studentAchievements.some((ach: any) => ach.sertifikat_url)
+  );
 
   const nextStudent = () => {
     if (currentIndex < pendingStudents.length - 1) {
@@ -404,9 +433,27 @@ const VerifikasiCockpit = () => {
               <Button variant="outline" size="icon">
                 <RotateCw className="w-4 h-4" />
               </Button>
-              <Button variant="outline" size="icon">
-                <Download className="w-4 h-4" />
-              </Button>
+              {/* Download All Documents Button */}
+              {hasDocuments && (
+                <Button
+                  variant="outline"
+                  onClick={handleDownloadAllDocuments}
+                  disabled={isDownloading}
+                  className="gap-2"
+                >
+                  {isDownloading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Mengunduh...
+                    </>
+                  ) : (
+                    <>
+                      <FolderArchive className="w-4 h-4" />
+                      Download Semua Dokumen
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -546,33 +593,9 @@ const VerifikasiCockpit = () => {
               {/* Prestasi */}
               {studentAchievements.length > 0 && (
                 <div className="bg-card rounded-2xl border border-border p-6 max-w-2xl">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-foreground flex items-center gap-2">
-                      <Award className="w-5 h-5 text-primary" /> Prestasi ({studentAchievements.length})
-                    </h3>
-                    {/* Download ZIP Button */}
-                    {studentAchievements.some((ach: any) => ach.sertifikat_url) && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleDownloadCertificates}
-                        disabled={isDownloading}
-                        className="gap-2 text-accent border-accent/30 hover:bg-accent/10"
-                      >
-                        {isDownloading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Mengunduh...
-                          </>
-                        ) : (
-                          <>
-                            <FolderArchive className="w-4 h-4" />
-                            Download Semua Sertifikat
-                          </>
-                        )}
-                      </Button>
-                    )}
-                  </div>
+                  <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <Award className="w-5 h-5 text-primary" /> Prestasi ({studentAchievements.length})
+                  </h3>
                   <div className="space-y-4">
                     {studentAchievements.map((ach: any, idx: number) => (
                       <div key={ach.id || idx} className="p-4 bg-gradient-to-r from-primary/5 to-accent/5 rounded-xl border border-primary/10">
