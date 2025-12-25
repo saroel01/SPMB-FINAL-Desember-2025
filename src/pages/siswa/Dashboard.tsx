@@ -15,17 +15,34 @@ import {
   Edit,
   XCircle,
   Eye,
+  Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRegistrationStore } from "@/store/registrationStore";
+import { useAllRegistrationsStore } from "@/store/allRegistrationsStore";
 import { mockTimeline } from "@/mocks/data";
 import { generateKartuPeserta, generateBuktiPendaftaran, generateKartuTes, downloadPDF } from "@/lib/pdfGenerator";
 import { Skeleton } from "@/components/Skeleton";
+import { useToast } from "@/hooks/use-toast";
 
 const SiswaDashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  const { auth, registration, logout } = useRegistrationStore();
+  const { toast } = useToast();
+  const { auth, registration, logout, updateRegistration } = useRegistrationStore();
+  const { getRegistrationByNISN, getAllRegistrations } = useAllRegistrationsStore();
+
+  // Get registration entry from centralized store
+  const registrationEntry = getRegistrationByNISN(registration.nisn);
+  const noPendaftaran = registrationEntry?.noPendaftaran || `SPMB-2025-${registration.nisn.slice(-6) || "000000"}`;
+  const verificationCode = registrationEntry?.verificationCode || "XXXXXXXX";
+
+  // Sync status from centralized store (admin changes)
+  useEffect(() => {
+    if (registrationEntry && registrationEntry.data.status !== registration.status) {
+      updateRegistration({ status: registrationEntry.data.status });
+    }
+  }, [registrationEntry, registration.status, updateRegistration]);
 
   useEffect(() => {
     if (!auth.isLoggedIn || auth.userType !== "siswa") {
@@ -41,20 +58,23 @@ const SiswaDashboard = () => {
     navigate("/");
   };
 
-  const noPendaftaran = `SPMB-2025-${registration.nisn.slice(-6) || "000000"}`;
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(verificationCode);
+    toast({ title: "Disalin", description: "Kode verifikasi berhasil disalin" });
+  };
 
   const handleCetakKartu = () => {
-    const doc = generateKartuPeserta(registration, noPendaftaran);
+    const doc = generateKartuPeserta(registration, noPendaftaran, verificationCode);
     downloadPDF(doc, `Kartu_Peserta_${registration.nisn}.pdf`);
   };
 
   const handleCetakBukti = () => {
-    const doc = generateBuktiPendaftaran(registration, noPendaftaran);
+    const doc = generateBuktiPendaftaran(registration, noPendaftaran, verificationCode);
     downloadPDF(doc, `Bukti_Pendaftaran_${registration.nisn}.pdf`);
   };
 
   const handleCetakKartuTes = () => {
-    const doc = generateKartuTes(registration, noPendaftaran);
+    const doc = generateKartuTes(registration, noPendaftaran, verificationCode);
     downloadPDF(doc, `Kartu_Tes_${registration.nisn}.pdf`);
   };
 
@@ -139,7 +159,19 @@ const SiswaDashboard = () => {
               Selamat Datang, {registration.nama_lengkap || auth.userName}!
             </h1>
             <p className="text-primary-foreground/70 mb-2">NISN: {registration.nisn}</p>
-            <p className="text-primary-foreground/70 mb-6">No. Pendaftaran: {noPendaftaran}</p>
+            <p className="text-primary-foreground/70 mb-2">No. Pendaftaran: {noPendaftaran}</p>
+            <div className="flex items-center gap-2 mb-6">
+              <p className="text-primary-foreground/70">Kode Verifikasi:</p>
+              <span className="font-mono font-bold text-accent">{verificationCode}</span>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6 text-primary-foreground/70 hover:text-accent"
+                onClick={handleCopyCode}
+              >
+                <Copy className="w-3 h-3" />
+              </Button>
+            </div>
 
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/20 text-accent">
               <StatusIcon className="w-5 h-5" />

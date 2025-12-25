@@ -19,6 +19,7 @@ import {
   Trash2,
   Eye,
   FileText,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,14 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useRegistrationStore, Prestasi, NilaiSemester } from "@/store/registrationStore";
+import { useAllRegistrationsStore } from "@/store/allRegistrationsStore";
+import { 
+  validateImageFile, 
+  validateDocumentFile, 
+  compressImage, 
+  formatFileSize,
+  getEstimatedLocalStorageUsage 
+} from "@/lib/fileValidation";
 
 type StepStatus = "pending" | "active" | "completed";
 
@@ -59,8 +68,11 @@ const Pendaftaran = () => {
     updateNilaiSemester,
     getRataRata
   } = useRegistrationStore();
+  
+  const { addRegistration } = useAllRegistrationsStore();
 
   const [fotoPreview, setFotoPreview] = useState<string | null>(registration.foto_url);
+  const [isUploading, setIsUploading] = useState(false);
   const [newPrestasi, setNewPrestasi] = useState<Partial<Prestasi>>({
     nama_prestasi: "",
     tingkat: "kabupaten",
@@ -93,17 +105,32 @@ const Pendaftaran = () => {
     updateRegistration({ [field]: value });
   };
 
-  const handleFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (isReadOnly) return;
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        setFotoPreview(result);
-        updateRegistration({ foto_url: result });
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Validate file
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      toast({ title: "Error", description: validation.error, variant: "destructive" });
+      return;
+    }
+    if (validation.warning) {
+      toast({ title: "Peringatan", description: validation.warning });
+    }
+
+    setIsUploading(true);
+    try {
+      // Compress image before storing
+      const compressedImage = await compressImage(file, 600, 0.8);
+      setFotoPreview(compressedImage);
+      updateRegistration({ foto_url: compressedImage });
+      toast({ title: "Berhasil", description: `Foto berhasil diupload (${formatFileSize(compressedImage.length)})` });
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal memproses foto", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -131,19 +158,43 @@ const Pendaftaran = () => {
     toast({ title: "Berhasil", description: "Prestasi berhasil ditambahkan" });
   };
 
-  const handleSertifikatChange = (e: React.ChangeEvent<HTMLInputElement>, prestasiId?: string) => {
+  const handleSertifikatChange = async (e: React.ChangeEvent<HTMLInputElement>, prestasiId?: string) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        if (prestasiId) {
-          updatePrestasi(prestasiId, { sertifikat_url: result });
-        } else {
-          setNewPrestasi(prev => ({ ...prev, sertifikat_url: result }));
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Validate file
+    const validation = validateDocumentFile(file);
+    if (!validation.valid) {
+      toast({ title: "Error", description: validation.error, variant: "destructive" });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      // If it's an image, compress it
+      let result: string;
+      if (file.type.startsWith("image/")) {
+        result = await compressImage(file, 800, 0.7);
+      } else {
+        // For PDFs, read as is (with size check already done)
+        result = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (prestasiId) {
+        updatePrestasi(prestasiId, { sertifikat_url: result });
+      } else {
+        setNewPrestasi(prev => ({ ...prev, sertifikat_url: result }));
+      }
+      toast({ title: "Berhasil", description: "Sertifikat berhasil diupload" });
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal memproses file", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -167,10 +218,17 @@ const Pendaftaran = () => {
 
   const handleSubmit = () => {
     if (isReadOnly) return;
+    
+    // Submit to local store
     submitRegistration();
+    
+    // Also add to centralized store for admin access
+    const updatedRegistration = { ...registration, status: "submitted" as const };
+    const entry = addRegistration(updatedRegistration);
+    
     toast({
       title: "Pendaftaran Berhasil!",
-      description: "Data Anda telah dikirim. Silakan cek status pendaftaran secara berkala.",
+      description: `Nomor Pendaftaran: ${entry.noPendaftaran}. Silakan cek status pendaftaran secara berkala.`,
     });
     navigate("/siswa/dashboard");
   };
