@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { mockStudents, mockDashboardStats, mockAdmin } from "@/mocks/data";
+import { mockDashboardStats, mockAdmin, mockStudents } from "@/mocks/data";
+import { useAllRegistrationsStore, RegistrationEntry } from "@/store/allRegistrationsStore";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import {
   AreaChart,
@@ -39,50 +40,82 @@ const AdminDashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  
+  const { getAllRegistrations, getStats } = useAllRegistrationsStore();
+  const registrations = getAllRegistrations();
+  const realStats = getStats();
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 600);
     return () => clearTimeout(timer);
   }, []);
 
-  const stats = mockDashboardStats;
   const admin = mockAdmin;
 
+  // Combine mock stats with real stats
+  const combinedStats = {
+    total_pendaftar: mockDashboardStats.total_pendaftar + realStats.total,
+    terverifikasi: mockDashboardStats.terverifikasi + realStats.verified,
+    menunggu_verifikasi: mockDashboardStats.menunggu_verifikasi + realStats.submitted,
+    lolos_prestasi: mockDashboardStats.lolos_prestasi + realStats.lolos,
+    jalur_tes: mockDashboardStats.jalur_tes + realStats.tes,
+    ditolak: mockDashboardStats.ditolak + realStats.ditolak,
+    trend_harian: mockDashboardStats.trend_harian,
+  };
+
   const statCards = [
-    { label: "Total Pendaftar", value: stats.total_pendaftar, icon: Users, color: "bg-primary", trend: "+12%" },
-    { label: "Terverifikasi", value: stats.terverifikasi, icon: CheckCircle, color: "bg-accent", trend: "+8%" },
-    { label: "Menunggu", value: stats.menunggu_verifikasi, icon: Clock, color: "bg-warning", trend: "-3%" },
-    { label: "Lolos Prestasi", value: stats.lolos_prestasi, icon: Award, color: "bg-success", trend: "+15%" },
+    { label: "Total Pendaftar", value: combinedStats.total_pendaftar, icon: Users, color: "bg-primary", trend: "+12%" },
+    { label: "Terverifikasi", value: combinedStats.terverifikasi, icon: CheckCircle, color: "bg-accent", trend: "+8%" },
+    { label: "Menunggu", value: combinedStats.menunggu_verifikasi, icon: Clock, color: "bg-warning", trend: "-3%" },
+    { label: "Lolos Prestasi", value: combinedStats.lolos_prestasi, icon: Award, color: "bg-success", trend: "+15%" },
   ];
 
   const pieData = [
-    { name: "Lolos Prestasi", value: stats.lolos_prestasi, color: "hsl(var(--success))" },
-    { name: "Jalur Tes", value: stats.jalur_tes, color: "hsl(var(--warning))" },
-    { name: "Ditolak", value: stats.ditolak, color: "hsl(var(--destructive))" },
-    { name: "Proses", value: stats.menunggu_verifikasi, color: "hsl(var(--info))" },
+    { name: "Lolos Prestasi", value: combinedStats.lolos_prestasi, color: "hsl(var(--success))" },
+    { name: "Jalur Tes", value: combinedStats.jalur_tes, color: "hsl(var(--warning))" },
+    { name: "Ditolak", value: combinedStats.ditolak, color: "hsl(var(--destructive))" },
+    { name: "Proses", value: combinedStats.menunggu_verifikasi, color: "hsl(var(--info))" },
   ];
 
-  const filteredStudents = mockStudents.filter((s) => {
+  // Convert registrations to student-like format and combine with mock
+  const registrationStudents = registrations.map((reg: RegistrationEntry) => ({
+    id: reg.id,
+    nisn: reg.data.nisn,
+    nama_lengkap: reg.data.nama_lengkap,
+    email: reg.data.email,
+    asal_sekolah: reg.data.asal_sekolah,
+    foto_url: reg.data.foto_url,
+    status: reg.data.status,
+    created_at: reg.tanggal_daftar,
+    jalur_pendaftaran: reg.jalur_pendaftaran,
+    isReal: true, // Flag to identify real registrations
+  }));
+
+  // Combine mock students with real registrations
+  const allStudents = [...registrationStudents, ...mockStudents.map(s => ({ ...s, isReal: false }))];
+
+  const filteredStudents = allStudents.filter((s) => {
     const matchSearch = s.nama_lengkap.toLowerCase().includes(searchQuery.toLowerCase()) ||
                        s.nisn.includes(searchQuery);
     const matchStatus = statusFilter === "all" || s.status === statusFilter;
     return matchSearch && matchStatus;
   });
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, isReal: boolean = false) => {
+    const realIndicator = isReal ? " ●" : "";
     switch (status) {
       case "lolos":
-        return <span className="badge-success">Lolos</span>;
+        return <span className="badge-success">Lolos{realIndicator}</span>;
       case "tes":
-        return <span className="badge-warning">Tes Tulis</span>;
+        return <span className="badge-warning">Tes Tulis{realIndicator}</span>;
       case "verified":
-        return <span className="badge-info">Terverifikasi</span>;
+        return <span className="badge-info">Terverifikasi{realIndicator}</span>;
       case "submitted":
-        return <span className="px-3 py-1 rounded-full text-sm bg-primary/10 text-primary">Submitted</span>;
+        return <span className="px-3 py-1 rounded-full text-sm bg-primary/10 text-primary">Submitted{realIndicator}</span>;
       case "ditolak":
-        return <span className="badge-destructive">Ditolak</span>;
+        return <span className="badge-destructive">Ditolak{realIndicator}</span>;
       default:
-        return <span className="px-3 py-1 rounded-full text-sm bg-secondary text-muted-foreground">Draft</span>;
+        return <span className="px-3 py-1 rounded-full text-sm bg-secondary text-muted-foreground">Draft{realIndicator}</span>;
     }
   };
 
@@ -114,6 +147,11 @@ const AdminDashboard = () => {
                 <p className="text-sm text-muted-foreground">Selamat datang kembali, {admin.nama.split(" ")[0]}</p>
               </div>
               <div className="flex items-center gap-4">
+                {realStats.total > 0 && (
+                  <span className="text-xs bg-accent/10 text-accent px-2 py-1 rounded-full">
+                    {realStats.total} pendaftar real
+                  </span>
+                )}
                 <div className="relative hidden md:block">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -177,7 +215,7 @@ const AdminDashboard = () => {
               </div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={stats.trend_harian}>
+                  <AreaChart data={combinedStats.trend_harian}>
                     <defs>
                       <linearGradient id="colorJumlah" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.3} />
@@ -260,7 +298,12 @@ const AdminDashboard = () => {
           >
             <div className="p-6 border-b border-border">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <h3 className="font-semibold text-foreground">Pendaftar Terbaru</h3>
+                <div>
+                  <h3 className="font-semibold text-foreground">Pendaftar Terbaru</h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ● = Data real dari pendaftaran siswa
+                  </p>
+                </div>
                 <div className="flex items-center gap-3">
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="w-40">
@@ -297,7 +340,7 @@ const AdminDashboard = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {filteredStudents.map((student) => (
+                  {filteredStudents.slice(0, 10).map((student: any) => (
                     <tr key={student.id} className="hover:bg-secondary/30 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -306,21 +349,21 @@ const AdminDashboard = () => {
                               <img src={student.foto_url} alt={student.nama_lengkap} className="w-full h-full object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center text-muted-foreground font-medium">
-                                {student.nama_lengkap.charAt(0)}
+                                {student.nama_lengkap?.charAt(0) || "?"}
                               </div>
                             )}
                           </div>
                           <div>
-                            <p className="font-medium text-foreground">{student.nama_lengkap}</p>
-                            <p className="text-sm text-muted-foreground">{student.email}</p>
+                            <p className="font-medium text-foreground">{student.nama_lengkap || "-"}</p>
+                            <p className="text-sm text-muted-foreground">{student.email || "-"}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-foreground">{student.nisn}</td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">{student.asal_sekolah}</td>
-                      <td className="px-6 py-4">{getStatusBadge(student.status)}</td>
+                      <td className="px-6 py-4 text-sm text-foreground">{student.nisn || "-"}</td>
+                      <td className="px-6 py-4 text-sm text-muted-foreground">{student.asal_sekolah || "-"}</td>
+                      <td className="px-6 py-4">{getStatusBadge(student.status, student.isReal)}</td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {new Date(student.created_at).toLocaleDateString("id-ID")}
+                        {student.created_at ? new Date(student.created_at).toLocaleDateString("id-ID") : "-"}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <Button variant="ghost" size="icon">
