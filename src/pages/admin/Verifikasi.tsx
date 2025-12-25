@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -21,12 +21,36 @@ import {
   User,
   Award,
   BookOpen,
+  Database,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { mockStudents, mockDocuments, mockAchievements, mockAdmin, mockRapor } from "@/mocks/data";
+import { useAllRegistrationsStore, RegistrationEntry } from "@/store/allRegistrationsStore";
+import { useRegistrationStore } from "@/store/registrationStore";
+
+interface VerificationStudent {
+  id: string;
+  nisn: string;
+  nama_lengkap: string;
+  tempat_lahir: string;
+  tanggal_lahir: string;
+  jenis_kelamin: string;
+  asal_sekolah: string;
+  no_hp: string;
+  email: string;
+  foto_url: string | null;
+  status: string;
+  isReal: boolean;
+  noPendaftaran?: string;
+  verificationCode?: string;
+  prestasi?: any[];
+  nilai_semester_3?: any;
+  nilai_semester_4?: any;
+  nilai_semester_5?: any;
+}
 
 const VerifikasiCockpit = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -35,12 +59,74 @@ const VerifikasiCockpit = () => {
   const [zoom, setZoom] = useState(100);
   const { toast } = useToast();
 
-  // Filter students that need verification
-  const pendingStudents = mockStudents.filter((s) => s.status === "submitted" || s.status === "verified");
+  const { getAllRegistrations, updateRegistrationStatus } = useAllRegistrationsStore();
+  const { updateRegistration } = useRegistrationStore();
+  const registrations = getAllRegistrations();
+
+  // Combine real registrations with mock data for pending verification
+  const pendingStudents = useMemo(() => {
+    // Real registrations that need verification
+    const realPending: VerificationStudent[] = registrations
+      .filter((r) => r.data.status === "submitted" || r.data.status === "verified")
+      .map((r) => ({
+        id: r.id,
+        nisn: r.data.nisn,
+        nama_lengkap: r.data.nama_lengkap,
+        tempat_lahir: r.data.tempat_lahir,
+        tanggal_lahir: r.data.tanggal_lahir,
+        jenis_kelamin: r.data.jenis_kelamin,
+        asal_sekolah: r.data.asal_sekolah,
+        no_hp: r.data.no_hp,
+        email: r.data.email,
+        foto_url: r.data.foto_url,
+        status: r.data.status,
+        isReal: true,
+        noPendaftaran: r.noPendaftaran,
+        verificationCode: r.verificationCode,
+        prestasi: r.data.prestasi,
+        nilai_semester_3: r.data.nilai_semester_3,
+        nilai_semester_4: r.data.nilai_semester_4,
+        nilai_semester_5: r.data.nilai_semester_5,
+      }));
+
+    // Mock students that need verification
+    const mockPending: VerificationStudent[] = mockStudents
+      .filter((s) => s.status === "submitted" || s.status === "verified")
+      .map((s) => ({
+        id: s.id,
+        nisn: s.nisn,
+        nama_lengkap: s.nama_lengkap,
+        tempat_lahir: s.tempat_lahir,
+        tanggal_lahir: s.tanggal_lahir,
+        jenis_kelamin: s.jenis_kelamin,
+        asal_sekolah: s.asal_sekolah,
+        no_hp: s.no_hp_murid,
+        email: s.email,
+        foto_url: s.foto_url || null,
+        status: s.status,
+        isReal: false,
+        noPendaftaran: `SPMB-2025-${s.id.replace("STD", "")}`,
+        verificationCode: "DEMO0001",
+      }));
+
+    // Prioritize real registrations
+    return [...realPending, ...mockPending];
+  }, [registrations]);
+
   const currentStudent = pendingStudents[currentIndex];
-  const studentDocs = currentStudent ? mockDocuments.filter((d) => d.student_id === currentStudent.id) : [];
-  const studentAchievements = currentStudent ? mockAchievements.filter((a) => a.student_id === currentStudent.id) : [];
-  const studentRapor = mockRapor.filter((r) => r.student_id === "STD001"); // Using sample rapor data
+  
+  // Get related data based on whether it's real or mock
+  const studentDocs = currentStudent && !currentStudent.isReal 
+    ? mockDocuments.filter((d) => d.student_id === currentStudent.id) 
+    : [];
+  const studentAchievements = currentStudent?.isReal 
+    ? currentStudent.prestasi || []
+    : currentStudent 
+      ? mockAchievements.filter((a) => a.student_id === currentStudent.id)
+      : [];
+  const studentRapor = currentStudent && !currentStudent.isReal 
+    ? mockRapor.filter((r) => r.student_id === currentStudent.id || r.student_id === "STD001")
+    : [];
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 600);
@@ -48,15 +134,30 @@ const VerifikasiCockpit = () => {
   }, []);
 
   const handleVerify = (status: "lolos" | "tes" | "ditolak") => {
+    if (!currentStudent) return;
+
     const messages = {
       lolos: "diterima melalui Jalur Prestasi",
       tes: "dialihkan ke Jalur Tes Tulis",
       ditolak: "ditolak",
     };
+
+    if (currentStudent.isReal) {
+      // Update real registration in centralized store
+      updateRegistrationStatus(currentStudent.id, status, catatan);
+      
+      // Also update local store if NISN matches current user
+      const { registration } = useRegistrationStore.getState();
+      if (registration.nisn === currentStudent.nisn) {
+        updateRegistration({ status });
+      }
+    }
+
     toast({
       title: "Verifikasi Berhasil",
-      description: `${currentStudent?.nama_lengkap} telah ${messages[status]}.`,
+      description: `${currentStudent.nama_lengkap} telah ${messages[status]}.${currentStudent.isReal ? " (Data disimpan)" : " (Demo)"}`,
     });
+    
     setCatatan("");
     if (currentIndex < pendingStudents.length - 1) {
       setCurrentIndex(currentIndex + 1);
@@ -75,6 +176,31 @@ const VerifikasiCockpit = () => {
       setCurrentIndex(currentIndex - 1);
       setCatatan("");
     }
+  };
+
+  // Calculate grade averages for real students
+  const calculateRataRata = () => {
+    if (!currentStudent?.isReal) return null;
+    
+    const sem3 = currentStudent.nilai_semester_3 || {};
+    const sem4 = currentStudent.nilai_semester_4 || {};
+    const sem5 = currentStudent.nilai_semester_5 || {};
+    
+    const mapels = ["mtk", "ipa", "ips", "bind", "bing"];
+    let total = 0;
+    let count = 0;
+    
+    mapels.forEach((m) => {
+      [sem3, sem4, sem5].forEach((sem) => {
+        const val = parseFloat(sem[m]) || 0;
+        if (val > 0) {
+          total += val;
+          count++;
+        }
+      });
+    });
+    
+    return count > 0 ? (total / count).toFixed(2) : "0.00";
   };
 
   if (isLoading) {
@@ -105,6 +231,11 @@ const VerifikasiCockpit = () => {
     );
   }
 
+  const rataRata = currentStudent.isReal ? calculateRataRata() : 
+    (studentRapor.length > 0 
+      ? (studentRapor.reduce((acc, r) => acc + r.rata_rata, 0) / studentRapor.length).toFixed(2) 
+      : "0.00");
+
   return (
     <div className="h-screen bg-background flex overflow-hidden">
       {/* Sidebar Mini */}
@@ -116,9 +247,9 @@ const VerifikasiCockpit = () => {
           {[
             { icon: LayoutDashboard, href: "/admin/dashboard", active: false },
             { icon: ClipboardCheck, href: "/admin/verifikasi", active: true },
-            { icon: Users, href: "/admin/dashboard", active: false },
-            { icon: FileText, href: "/admin/dashboard", active: false },
-            { icon: Settings, href: "/admin/dashboard", active: false },
+            { icon: Users, href: "/admin/data-pendaftar", active: false },
+            { icon: FileText, href: "/admin/laporan", active: false },
+            { icon: Settings, href: "/admin/pengaturan", active: false },
           ].map((item, index) => (
             <Link
               key={index}
@@ -150,6 +281,11 @@ const VerifikasiCockpit = () => {
               <span className="text-sm font-medium text-foreground">
                 Pendaftar {currentIndex + 1} dari {pendingStudents.length}
               </span>
+              {currentStudent.isReal && (
+                <span className="text-xs bg-accent/20 text-accent px-2 py-1 rounded-full flex items-center gap-1">
+                  <Database className="w-3 h-3" /> Real
+                </span>
+              )}
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="icon" onClick={prevStudent} disabled={currentIndex === 0}>
                   <ChevronLeft className="w-4 h-4" />
@@ -198,12 +334,18 @@ const VerifikasiCockpit = () => {
                     )}
                   </div>
                   <div className="flex-1">
-                    <h2 className="text-xl font-bold text-foreground mb-1">{currentStudent.nama_lengkap}</h2>
-                    <p className="text-muted-foreground mb-4">NISN: {currentStudent.nisn}</p>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h2 className="text-xl font-bold text-foreground">{currentStudent.nama_lengkap}</h2>
+                      {currentStudent.isReal && (
+                        <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded">Real</span>
+                      )}
+                    </div>
+                    <p className="text-muted-foreground mb-1">NISN: {currentStudent.nisn}</p>
+                    <p className="text-sm text-primary font-mono mb-4">{currentStudent.noPendaftaran}</p>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
                         <span className="text-muted-foreground">TTL:</span>
-                        <p className="font-medium">{currentStudent.tempat_lahir}, {new Date(currentStudent.tanggal_lahir).toLocaleDateString("id-ID")}</p>
+                        <p className="font-medium">{currentStudent.tempat_lahir}, {currentStudent.tanggal_lahir ? new Date(currentStudent.tanggal_lahir).toLocaleDateString("id-ID") : "-"}</p>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Asal Sekolah:</span>
@@ -211,7 +353,7 @@ const VerifikasiCockpit = () => {
                       </div>
                       <div>
                         <span className="text-muted-foreground">No. HP:</span>
-                        <p className="font-medium">{currentStudent.no_hp_murid}</p>
+                        <p className="font-medium">{currentStudent.no_hp}</p>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Email:</span>
@@ -226,40 +368,80 @@ const VerifikasiCockpit = () => {
               <div className="bg-card rounded-2xl border border-border p-6 max-w-2xl">
                 <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-primary" /> Nilai Rapor
+                  {currentStudent.isReal && <span className="text-xs text-muted-foreground">(dari formulir)</span>}
                 </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="text-left py-2 text-muted-foreground">Semester</th>
-                        <th className="text-center py-2 text-muted-foreground">MTK</th>
-                        <th className="text-center py-2 text-muted-foreground">IPA</th>
-                        <th className="text-center py-2 text-muted-foreground">IPS</th>
-                        <th className="text-center py-2 text-muted-foreground">B.Indo</th>
-                        <th className="text-center py-2 text-muted-foreground">B.Ing</th>
-                        <th className="text-center py-2 text-muted-foreground font-semibold">Rata-rata</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {studentRapor.map((r) => (
-                        <tr key={r.id} className="border-b border-border/50">
-                          <td className="py-2 font-medium">Semester {r.semester}</td>
-                          <td className="py-2 text-center">{r.mtk}</td>
-                          <td className="py-2 text-center">{r.ipa}</td>
-                          <td className="py-2 text-center">{r.ips}</td>
-                          <td className="py-2 text-center">{r.bahasa_indonesia}</td>
-                          <td className="py-2 text-center">{r.bahasa_inggris}</td>
-                          <td className="py-2 text-center font-semibold text-primary">{r.rata_rata}</td>
+                
+                {currentStudent.isReal ? (
+                  // Real student - show from registration data
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="text-left py-2 text-muted-foreground">Mapel</th>
+                          <th className="text-center py-2 text-muted-foreground">Sem 3</th>
+                          <th className="text-center py-2 text-muted-foreground">Sem 4</th>
+                          <th className="text-center py-2 text-muted-foreground">Sem 5</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {["mtk", "ipa", "ips", "bind", "bing"].map((mapel) => {
+                          const labels: Record<string, string> = {
+                            mtk: "Matematika",
+                            ipa: "IPA",
+                            ips: "IPS",
+                            bind: "B. Indonesia",
+                            bing: "B. Inggris",
+                          };
+                          const s3 = currentStudent.nilai_semester_3?.[mapel] || "-";
+                          const s4 = currentStudent.nilai_semester_4?.[mapel] || "-";
+                          const s5 = currentStudent.nilai_semester_5?.[mapel] || "-";
+                          return (
+                            <tr key={mapel} className="border-b border-border/50">
+                              <td className="py-2 font-medium">{labels[mapel]}</td>
+                              <td className="py-2 text-center">{s3}</td>
+                              <td className="py-2 text-center">{s4}</td>
+                              <td className="py-2 text-center">{s5}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  // Mock student - show from mock data
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="text-left py-2 text-muted-foreground">Semester</th>
+                          <th className="text-center py-2 text-muted-foreground">MTK</th>
+                          <th className="text-center py-2 text-muted-foreground">IPA</th>
+                          <th className="text-center py-2 text-muted-foreground">IPS</th>
+                          <th className="text-center py-2 text-muted-foreground">B.Indo</th>
+                          <th className="text-center py-2 text-muted-foreground">B.Ing</th>
+                          <th className="text-center py-2 text-muted-foreground font-semibold">Rata-rata</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {studentRapor.map((r) => (
+                          <tr key={r.id} className="border-b border-border/50">
+                            <td className="py-2 font-medium">Semester {r.semester}</td>
+                            <td className="py-2 text-center">{r.mtk}</td>
+                            <td className="py-2 text-center">{r.ipa}</td>
+                            <td className="py-2 text-center">{r.ips}</td>
+                            <td className="py-2 text-center">{r.bahasa_indonesia}</td>
+                            <td className="py-2 text-center">{r.bahasa_inggris}</td>
+                            <td className="py-2 text-center font-semibold text-primary">{r.rata_rata}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                
                 <div className="mt-4 p-4 bg-accent/10 rounded-xl text-center">
                   <span className="text-sm text-muted-foreground">Rata-rata Keseluruhan</span>
-                  <p className="text-2xl font-bold text-accent">
-                    {(studentRapor.reduce((acc, r) => acc + r.rata_rata, 0) / studentRapor.length).toFixed(2)}
-                  </p>
+                  <p className="text-2xl font-bold text-accent">{rataRata}</p>
                 </div>
               </div>
 
@@ -267,47 +449,66 @@ const VerifikasiCockpit = () => {
               {studentAchievements.length > 0 && (
                 <div className="bg-card rounded-2xl border border-border p-6 max-w-2xl">
                   <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                    <Award className="w-5 h-5 text-primary" /> Prestasi
+                    <Award className="w-5 h-5 text-primary" /> Prestasi ({studentAchievements.length})
                   </h3>
                   <div className="space-y-3">
-                    {studentAchievements.map((ach) => (
-                      <div key={ach.id} className="p-4 bg-gradient-to-r from-primary/5 to-accent/5 rounded-xl border border-primary/10">
+                    {studentAchievements.map((ach: any, idx: number) => (
+                      <div key={ach.id || idx} className="p-4 bg-gradient-to-r from-primary/5 to-accent/5 rounded-xl border border-primary/10">
                         <p className="font-semibold text-foreground">{ach.nama_prestasi}</p>
                         <p className="text-sm text-muted-foreground">
-                          Tingkat {ach.tingkat.charAt(0).toUpperCase() + ach.tingkat.slice(1)} • {ach.peringkat} • {ach.tahun}
+                          Tingkat {(ach.tingkat || "").charAt(0).toUpperCase() + (ach.tingkat || "").slice(1)} 
+                          {ach.peringkat && ` • ${ach.peringkat}`} 
+                          • {ach.tahun}
                         </p>
-                        <p className="text-sm text-muted-foreground">{ach.penyelenggara}</p>
+                        {ach.penyelenggara && (
+                          <p className="text-sm text-muted-foreground">{ach.penyelenggara}</p>
+                        )}
+                        {ach.sertifikat_url && (
+                          <span className="inline-flex items-center gap-1 text-xs text-accent mt-1">
+                            <FileText className="w-3 h-3" /> Sertifikat tersedia
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Dokumen */}
-              <div className="bg-card rounded-2xl border border-border p-6 max-w-2xl">
-                <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-primary" /> Dokumen
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  {studentDocs.map((doc) => (
-                    <div key={doc.id} className="p-4 bg-secondary rounded-xl flex items-center justify-between">
-                      <div>
-                        <p className="font-medium text-foreground capitalize">{doc.jenis}</p>
-                        <p className="text-xs text-muted-foreground">{doc.nama_file}</p>
+              {/* Dokumen (only for mock data) */}
+              {!currentStudent.isReal && studentDocs.length > 0 && (
+                <div className="bg-card rounded-2xl border border-border p-6 max-w-2xl">
+                  <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-primary" /> Dokumen
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    {studentDocs.map((doc) => (
+                      <div key={doc.id} className="p-4 bg-secondary rounded-xl flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-foreground capitalize">{doc.jenis}</p>
+                          <p className="text-xs text-muted-foreground">{doc.nama_file}</p>
+                        </div>
+                        <span
+                          className={`text-xs px-2 py-1 rounded-full ${
+                            doc.status === "verified"
+                              ? "bg-success/10 text-success"
+                              : "bg-warning/10 text-warning"
+                          }`}
+                        >
+                          {doc.status === "verified" ? "Valid" : "Pending"}
+                        </span>
                       </div>
-                      <span
-                        className={`text-xs px-2 py-1 rounded-full ${
-                          doc.status === "verified"
-                            ? "bg-success/10 text-success"
-                            : "bg-warning/10 text-warning"
-                        }`}
-                      >
-                        {doc.status === "verified" ? "Valid" : "Pending"}
-                      </span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* Verification Code */}
+              {currentStudent.verificationCode && (
+                <div className="bg-card rounded-2xl border border-border p-4 max-w-2xl">
+                  <p className="text-sm text-muted-foreground">Kode Verifikasi Dokumen:</p>
+                  <p className="font-mono text-lg font-bold text-primary">{currentStudent.verificationCode}</p>
+                </div>
+              )}
             </motion.div>
           </div>
         </div>
@@ -316,7 +517,11 @@ const VerifikasiCockpit = () => {
         <div className="w-96 bg-card border-l border-border flex flex-col">
           <div className="p-6 border-b border-border">
             <h2 className="text-lg font-semibold text-foreground">Verifikasi Pendaftar</h2>
-            <p className="text-sm text-muted-foreground mt-1">Review dan tentukan status pendaftar</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {currentStudent.isReal 
+                ? "Perubahan status akan disimpan ke database" 
+                : "Mode demo - perubahan tidak disimpan"}
+            </p>
           </div>
 
           <div className="flex-1 p-6 overflow-auto">
@@ -326,18 +531,16 @@ const VerifikasiCockpit = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between p-3 bg-secondary rounded-xl">
                   <span className="text-sm text-foreground">Rata-rata Nilai</span>
-                  <span className="font-bold text-primary">
-                    {(studentRapor.reduce((acc, r) => acc + r.rata_rata, 0) / studentRapor.length).toFixed(2)}
-                  </span>
+                  <span className="font-bold text-primary">{rataRata}</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-secondary rounded-xl">
                   <span className="text-sm text-foreground">Jumlah Prestasi</span>
                   <span className="font-bold text-foreground">{studentAchievements.length}</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-secondary rounded-xl">
-                  <span className="text-sm text-foreground">Dokumen Lengkap</span>
-                  <span className="font-bold text-success">
-                    {studentDocs.filter((d) => d.status === "verified").length}/{studentDocs.length}
+                  <span className="text-sm text-foreground">Sumber Data</span>
+                  <span className={`font-bold ${currentStudent.isReal ? "text-accent" : "text-muted-foreground"}`}>
+                    {currentStudent.isReal ? "Real" : "Demo"}
                   </span>
                 </div>
               </div>
