@@ -759,7 +759,39 @@ const Pendaftaran = () => {
                   { id: "dokumen_akta", label: "Akta Kelahiran" },
                   { id: "dokumen_kk", label: "Kartu Keluarga" },
                 ].map((doc) => {
-                  const isUploaded = registration[doc.id as keyof typeof registration] as boolean;
+                  const docValue = registration[doc.id as keyof typeof registration];
+                  const isUploaded = typeof docValue === "string" && docValue !== null && docValue.length > 0;
+                  
+                  const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+
+                    // Validate file
+                    const validation = validateDocumentFile(file);
+                    if (!validation.valid) {
+                      toast({ title: "Error", description: validation.error, variant: "destructive" });
+                      return;
+                    }
+
+                    try {
+                      let result: string;
+                      if (file.type.startsWith("image/")) {
+                        result = await compressImage(file, 800, 0.7);
+                      } else {
+                        result = await new Promise((resolve, reject) => {
+                          const reader = new FileReader();
+                          reader.onloadend = () => resolve(reader.result as string);
+                          reader.onerror = reject;
+                          reader.readAsDataURL(file);
+                        });
+                      }
+                      handleInputChange(doc.id, result);
+                      toast({ title: "Berhasil", description: `${doc.label} berhasil diupload` });
+                    } catch (error) {
+                      toast({ title: "Error", description: "Gagal memproses file", variant: "destructive" });
+                    }
+                  };
+                  
                   return (
                     <div
                       key={doc.id}
@@ -773,7 +805,7 @@ const Pendaftaran = () => {
                           id={doc.id}
                           className="hidden"
                           accept=".pdf,.jpg,.jpeg,.png"
-                          onChange={() => handleInputChange(doc.id, true)}
+                          onChange={handleDocUpload}
                         />
                       )}
                       <label htmlFor={isReadOnly ? undefined : doc.id} className={`block text-center ${isReadOnly ? "" : "cursor-pointer"}`}>

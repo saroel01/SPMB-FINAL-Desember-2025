@@ -101,10 +101,10 @@ export interface RegistrationData {
   // Prestasi
   prestasi: Prestasi[];
 
-  // Upload status
-  dokumen_ijazah: boolean;
-  dokumen_akta: boolean;
-  dokumen_kk: boolean;
+  // Upload dokumen (URL base64)
+  dokumen_ijazah: string | null;
+  dokumen_akta: string | null;
+  dokumen_kk: string | null;
 
   // Status
   status: "draft" | "submitted" | "verified" | "lolos" | "tes" | "ditolak";
@@ -228,9 +228,9 @@ const initialRegistration: RegistrationData = {
   nilai_semester_5: { ...emptyNilaiSemester },
 
   prestasi: [],
-  dokumen_ijazah: false,
-  dokumen_akta: false,
-  dokumen_kk: false,
+  dokumen_ijazah: null,
+  dokumen_akta: null,
+  dokumen_kk: null,
   status: "draft",
 };
 
