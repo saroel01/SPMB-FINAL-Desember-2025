@@ -1,16 +1,22 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { GraduationCap, ArrowLeft, Search, CheckCircle, Clock, AlertCircle, XCircle } from "lucide-react";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
+import { GraduationCap, ArrowLeft, Search, CheckCircle, Clock, AlertCircle, XCircle, CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { mockStudents } from "@/mocks/data";
+import { cn } from "@/lib/utils";
 
 const CekStatus = () => {
   const [nisn, setNisn] = useState("");
-  const [tanggalLahir, setTanggalLahir] = useState("");
+  const [tanggalLahir, setTanggalLahir] = useState<Date | undefined>(undefined);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<typeof mockStudents[0] | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -25,8 +31,9 @@ const CekStatus = () => {
     // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
+    const formattedDate = tanggalLahir ? format(tanggalLahir, "yyyy-MM-dd") : "";
     const student = mockStudents.find(
-      (s) => s.nisn === nisn && s.tanggal_lahir === tanggalLahir
+      (s) => s.nisn === nisn && s.tanggal_lahir === formattedDate
     );
 
     if (student) {
@@ -147,14 +154,35 @@ const CekStatus = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="tanggal_lahir">Tanggal Lahir</Label>
-                <Input
-                  id="tanggal_lahir"
-                  type="date"
-                  value={tanggalLahir}
-                  onChange={(e) => setTanggalLahir(e.target.value)}
-                  className="h-12 border-border focus:border-accent focus:ring-accent/20"
-                  required
-                />
+                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full h-12 justify-start text-left font-normal border-border focus:border-accent focus:ring-accent/20",
+                        !tanggalLahir && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {tanggalLahir ? format(tanggalLahir, "dd MMMM yyyy", { locale: id }) : <span>Pilih tanggal lahir</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={tanggalLahir}
+                      onSelect={(date) => {
+                        setTanggalLahir(date);
+                        setCalendarOpen(false);
+                      }}
+                      disabled={(date) =>
+                        date > new Date() || date < new Date("1990-01-01")
+                      }
+                      initialFocus
+                      className="pointer-events-auto"
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <Button
